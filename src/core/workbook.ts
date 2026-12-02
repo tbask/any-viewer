@@ -163,6 +163,18 @@ export function indexedColor(index: number, palette?: string[]): string | undefi
 export class StyleTable {
   readonly list: CellStyle[] = [{}];
   private index = new Map<string, number>();
+  private tinted = new Map<string, number>();
+
+  /** The style `id` with another text colour: a number format such as [Red] colours one value, not the cell style. */
+  withColor(id: number, color: string): number {
+    const key = `${id}${color}`;
+    let tinted = this.tinted.get(key);
+    if (tinted === undefined) {
+      tinted = this.add({ ...this.list[id], color });
+      this.tinted.set(key, tinted);
+    }
+    return tinted;
+  }
 
   add(style: CellStyle | undefined): number {
     if (!style) return 0;

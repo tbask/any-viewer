@@ -30,6 +30,7 @@ in `dist/standalone/`:
 | `locale` | BCP 47 tag for the interface and for numbers and dates, e.g. `kk-KZ`. Can be changed later with `AnyViewerHost.setLocale(tag)` or the message `{ "type": "locale", "locale": "ru-RU" }` (only when `lang` is not set) |
 | `download=1`, `print=1` | Show the download and print buttons. Both are off by default and rarely work inside a mobile WebView |
 | `search=0` | Remove the search button and the Ctrl/Cmd+F shortcut. Search is on by default |
+| `html` | `static`, `sandbox` or `source`: how HTML files are shown, see [HTML pages](./api.md#html-pages) |
 | `toolbar=0` | Hide the toolbar |
 | `copy=1` | Allow text selection and copying |
 | `pdfAssets` | URL of the `pdfjs/` folder; default `../pdfjs/` relative to the page |

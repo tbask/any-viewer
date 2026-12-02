@@ -348,7 +348,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   const printable = (kind: FileKind) => kind !== 'media' && kind !== 'unknown';
   const updateActions = () => {
     downloadButton.hidden = !(options.download === true && file);
-    printButton.hidden = !(options.print === true && shown && handle && printable(shown.kind));
+    printButton.hidden = !(options.print === true && shown && handle && !handle.noPrint && printable(shown.kind));
     searchButton.hidden = !(options.search !== false && handle?.search);
     // While a file is loading the bar stays: the same text is searched in the file that opens.
     if (findOpen && phase !== 'loading' && !handle?.search) findOpen = false;
@@ -483,7 +483,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   const print = async (): Promise<void> => {
     const target = shown;
     const current = handle;
-    if (!target || !current || !host || !printable(target.kind)) return;
+    if (!target || !current || current.noPrint || !host || !printable(target.kind)) return;
     const { imageForPrint, printNode, printPdf } = await import('./actions');
     const title = file?.name ?? '';
     if (target.kind === 'pdf') return printPdf(target.blob ?? (await fetchFile(target.url!)));
@@ -716,7 +716,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
         if (stale()) throw new ViewerError('aborted', 'aborted');
       }
       if (renderFormat === 'html' && options.htmlMode === 'source') renderFormat = 'txt';
-      const load = RENDERERS[renderFormat];
+      const load = renderFormat === 'html' && options.htmlMode === 'sandbox' ? () => import('./renderers/sandbox').then((m) => m.createHtmlSandboxRenderer) : RENDERERS[renderFormat];
       if (!load || !isImplemented(renderFormat)) throw new ViewerError('not-implemented', labels.notImplemented, format);
 
       const factory = await load();

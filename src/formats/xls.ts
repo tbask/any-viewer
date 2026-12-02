@@ -9,7 +9,7 @@ import { decryptXlsStream } from '../core/office-crypto';
 import { decodeXmlBytes } from '../core/xml';
 import { decodeHtml } from './html';
 import { openHtmlTable, openSpreadsheetXml } from './xls-text';
-import { builtinFormat, createLocale, formatGeneral, formatValue, type NumFmtLocale } from '../core/numfmt';
+import { builtinFormat, createLocale, formatColor, formatGeneral, formatValue, type NumFmtLocale } from '../core/numfmt';
 import { indexedColor, SheetBuilder, StyleTable, type CellStyle, type SheetModel, type Workbook, type WorkbookOptions } from '../core/workbook';
 
 const R = {
@@ -375,7 +375,9 @@ function parseSheet(stream: Uint8Array, offset: number, g: Globals, locale: NumF
   const num = (row: number, col: number, xfIndex: number, value: number) => {
     extras.value(row, col, value);
     const fmt = g.xfs[xfIndex]?.format;
-    builder.set(row, col, fmt ? formatValue(value, fmt, locale, g.date1904) : formatGeneral(value, locale), g.xfs[xfIndex]?.numStyle ?? rightStyle);
+    const styleId = g.xfs[xfIndex]?.numStyle ?? rightStyle;
+    const tint = formatColor(value, fmt);
+    builder.set(row, col, fmt ? formatValue(value, fmt, locale, g.date1904) : formatGeneral(value, locale), tint ? g.styles.withColor(styleId, tint) : styleId);
   };
   let pendingString: { row: number; col: number; xf: number } | null = null;
   const noteTexts = new Map<number, string>();

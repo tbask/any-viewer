@@ -4,7 +4,6 @@
  * handed to the browser, so the page cannot run code or reach the network.
  */
 import type { DocModel } from '../core/docmodel';
-import { decodeText } from '../core/encoding';
 import { decodeEntities, type XmlNode } from '../core/xml';
 import { xhtmlToBlocks } from './epub';
 
@@ -73,25 +72,28 @@ export function parseHtmlTree(html: string): XmlNode {
   return root;
 }
 
-/** Decodes HTML honouring the encoding declared in <meta charset>. */
-export function decodeHtml(bytes: Uint8Array, fallback?: string): string {
-  const head = String.fromCharCode(...bytes.subarray(0, 2048));
-  const declared = /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1];
-  if (declared && !/^utf-?8$/i.test(declared)) {
-    try {
-      new TextDecoder(declared);
-      return decodeText(bytes, declared).text;
-    } catch {
-      /* unknown encoding: detect it ourselves */
-    }
-  }
-  return decodeText(bytes, fallback).text;
-}
+export { decodeHtml } from '../core/encoding';
+
+/** Elements whose text is not shown on the page. */
+const HIDDEN = new Set(['script', 'style', 'title', 'head', 'noscript', 'template']);
+/** A page with scripts and less text than this is taken to be drawn by the scripts. */
+const SCRIPTED_TEXT_LIMIT = 200;
 
 export function parseHtml(html: string): DocModel {
   const tree = parseHtmlTree(html);
   const model: DocModel = { blocks: [], images: {} };
   // Pictures are not loaded: external addresses mean network access, which viewing a file must not do.
   xhtmlToBlocks(tree, '', new Set<string>(), model.blocks);
+  // A page that is built by its scripts has next to no text of its own.
+  let scripts = false;
+  let textLength = 0;
+  const walk = (node: XmlNode) => {
+    if (node.name === 'script') scripts = true;
+    if (HIDDEN.has(node.name)) return;
+    if (node.name === '#text') textLength += node.text.trim().length;
+    for (const c of node.children) walk(c);
+  };
+  walk(tree);
+  if (scripts && textLength < SCRIPTED_TEXT_LIMIT) model.scripted = true;
   return model;
 }

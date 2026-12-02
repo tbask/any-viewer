@@ -90,6 +90,8 @@ export async function createDocumentRenderer(ctx: RenderContext): Promise<Render
     throw new ViewerError('corrupt', ctx.labels.loadFailed, ctx.format, err);
   }
   if (ctx.signal.aborted) return { destroy() {} };
+  // An HTML page that is blank without its scripts: say so instead of showing an empty sheet.
+  if (model.scripted) return (await import('./sandbox')).createScriptedPrompt(ctx);
 
   const urls = new Map<string, string>();
   const imageUrl = (id: string | undefined): string | undefined => {

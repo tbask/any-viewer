@@ -65,6 +65,9 @@ export const LABELS_RU: Labels = {
   searchNext: 'Следующее совпадение',
   searchClose: 'Закрыть поиск',
   searchNoResults: 'Ничего не найдено',
+  htmlScripted: 'Эта страница строится скриптами, а просмотрщик их не выполняет.',
+  htmlRun: 'Показать в изолированном режиме',
+  htmlSandboxed: 'Страница выполняется изолированно: без доступа к сети, ссылки в ней не открываются.',
 };
 
 export const LABELS_EN: Labels = {
@@ -132,6 +135,9 @@ export const LABELS_EN: Labels = {
   searchNext: 'Next match',
   searchClose: 'Close search',
   searchNoResults: 'No matches',
+  htmlScripted: 'This page is built by scripts, and the viewer does not run them.',
+  htmlRun: 'Show in isolation',
+  htmlSandboxed: 'The page runs in isolation: it has no access to the network, and links in it do not open.',
 };
 
 export const LABELS_KK: Labels = {
@@ -199,6 +205,9 @@ export const LABELS_KK: Labels = {
   searchNext: 'Келесі сәйкестік',
   searchClose: 'Іздеуді жабу',
   searchNoResults: 'Ештеңе табылмады',
+  htmlScripted: 'Бұл бет скрипттер арқылы құрылады, ал қарау құралы оларды орындамайды.',
+  htmlRun: 'Оқшау режимде көрсету',
+  htmlSandboxed: 'Бет оқшау орындалады: желіге қатынаусыз, ондағы сілтемелер ашылмайды.',
 };
 
 /** Built-in label sets by language code. Add your own language with the `labels` option. */

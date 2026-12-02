@@ -141,7 +141,7 @@ viewer.setLocale('ru-RU'); // switches the interface and number formats at run t
 | `passwordPrompt` | `true` | Ask for the password of a protected file |
 | `openArchiveEntries` | `true` | Open files from inside an archive |
 | `strictExtension` | `false` | Reject files whose extension does not match the content |
-| `htmlMode` | `'document'` | Show HTML as a document or as `'source'` |
+| `htmlMode` | `'document'` | HTML as a document without scripts; `'sandbox'` runs a page in an isolated frame, `'static'` never does, `'source'` shows the markup |
 | `limits` | see the reference | Maximum file, table and image sizes |
 | `pdf`, `fetchOptions` | — | PDF.js assets and authorization for files loaded by URL |
 

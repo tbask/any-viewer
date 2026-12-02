@@ -95,3 +95,18 @@ export function decodeText(bytes: Uint8Array, fallback = 'windows-1251'): Decode
   // TextDecoder drops the BOM itself.
   return { text: decoder.decode(bytes), encoding: decoder.encoding || encoding };
 }
+
+/** Decodes HTML honouring the encoding declared in <meta charset>. */
+export function decodeHtml(bytes: Uint8Array, fallback?: string): string {
+  const head = String.fromCharCode(...bytes.subarray(0, 2048));
+  const declared = /<meta[^>]+charset\s*=\s*["']?([\w-]+)/i.exec(head)?.[1];
+  if (declared && !/^utf-?8$/i.test(declared)) {
+    try {
+      new TextDecoder(declared);
+      return decodeText(bytes, declared).text;
+    } catch {
+      /* unknown encoding: detect it ourselves */
+    }
+  }
+  return decodeText(bytes, fallback).text;
+}

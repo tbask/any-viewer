@@ -54,6 +54,8 @@ export interface RendererHandle {
    */
   printContent?(): Promise<HTMLElement>;
   search?: RendererSearch;
+  /** The content cannot be handed to the printer (a page in a sandboxed frame). */
+  noPrint?: boolean;
 }
 
 export type RendererFactory = (ctx: RenderContext) => Promise<RendererHandle>;

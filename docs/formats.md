@@ -9,7 +9,7 @@ and recognisable, not a pixel-exact copy of the printed page.
 | tiff | Own decoder: uncompressed, LZW, PackBits, Deflate; 1/8/16 bit; first page | JPEG and CCITT fax compression, tiled files, CMYK, further pages |
 | heic | Only in browsers that decode it natively (Safari); elsewhere error `unsupported` | An own decoder |
 | txt, json, xml, xsd, yaml, sql and other text (dxf, stl, obj, fdf, xfdf) | The source text; JSON is indented | Syntax highlighting; dxf/stl/obj are not visualised |
-| html, htm | As a document: headings, paragraphs, lists, tables, emphasis, links; encoding from `<meta charset>`. Scripts, styles, forms, frames and images are dropped; the page makes no network requests. `htmlMode: 'source'` shows the markup | CSS, images, page layout |
+| html, htm | As a document: headings, paragraphs, lists, tables, emphasis, links; encoding from `<meta charset>`. Scripts, styles, forms, frames and images are dropped; the page makes no network requests. A page built by scripts gets a notice and can be shown in an isolated frame ([HTML pages](./api.md#html-pages)); `htmlMode: 'source'` shows the markup | CSS, images, page layout (outside the isolated frame) |
 | md | Headings, lists, tables, code blocks, emphasis, links | Embedded HTML |
 | csv, tsv | A table; delimiter and encoding are detected | — |
 | pdf | Pages (PDF.js engine); password-protected files open after the password is entered | Text selection and search, links |

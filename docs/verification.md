@@ -4,7 +4,7 @@ An honest account of what has been checked and how. If a claim is not on this pa
 
 ## Automated
 
-- **Unit tests** (`npm test`, about 295): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
+- **Unit tests** (`npm test`, about 305): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
   formula evaluator) and every parser on the reference files in `test/fixtures` — the same document in each
   format of a family, with results compared across formats. Separately: graphics on files made by Microsoft Office
   (charts, shapes, SmartArt, equations, watermark, conditional formatting, comments, binary ppt), passwords for
@@ -61,6 +61,10 @@ status of every finding is in [review-0.7.0.md](./review-0.7.0.md).
 - **RAR**: only the file list is read (versions 3–5, including solid archives, sub-folders and encrypted headers),
   plus files stored without compression. Compressed files are not extracted. Names in the packed Unicode form of
   rar 3–4 were checked on an archive made on Unix and on a hand-built header with a DOS code page name.
+- **HTML pages in the sandbox** were checked in desktop Chrome only: two Locust reports render, and a test page
+  that tries images, scripts, styles, `fetch`, beacons, forms, pop-ups and navigation reaches neither the network
+  nor the page around the viewer. DNS prefetch and WebRTC were not examined. Safari, Firefox and WebViews were not tried.
+- **Number format colours** (`[Red]`) are applied in xlsx and xls; ods files keep the cell colour.
 - **Search** was checked in desktop Chrome only. PDF highlight boxes were checked on one generated PDF with a
   standard font; rotated text, vertical writing and right-to-left text in PDF were not.
 - **Metafiles** were compared with LibreOffice renders on three files; no EMF+ files or old WMF clip art.

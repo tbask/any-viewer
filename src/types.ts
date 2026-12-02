@@ -92,6 +92,12 @@ export interface Labels {
   searchClose: string;
   /** Shown in the search bar when nothing matches. */
   searchNoResults: string;
+  /** An HTML page that shows nothing without its scripts. */
+  htmlScripted: string;
+  /** Button that shows such a page in an isolated frame. */
+  htmlRun: string;
+  /** Notice above a page shown in an isolated frame. */
+  htmlSandboxed: string;
 }
 
 export interface PdfOptions {
@@ -185,10 +191,15 @@ export interface ViewerOptions {
    */
   strictExtension?: boolean;
   /**
-   * How to show html: 'document' (default) — as a document, without scripts, styles and external resources;
-   * 'source' — the markup as text.
+   * How to show html:
+   * - 'document' (default) — as a document, without scripts, styles and external resources. A page that is blank
+   *   without its scripts (a report built in the browser) gets a notice with a button that shows it in isolation;
+   * - 'static' — the same, but scripts are never run: no button;
+   * - 'sandbox' — every HTML file as a page with its scripts and styles, in an isolated frame without access
+   *   to the network or to the application;
+   * - 'source' — the markup as text.
    */
-  htmlMode?: 'document' | 'source';
+  htmlMode?: 'document' | 'static' | 'sandbox' | 'source';
   /**
    * Show a password field for protected files (docx, xlsx, pptx, doc). Default: true.
    * The password can also be passed in advance: `open(source, { password })`.

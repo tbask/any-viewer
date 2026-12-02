@@ -38,7 +38,7 @@ Creates a viewer inside `container` and returns a [`Viewer`](#viewer).
 | `strictExtension` | `false` | `true`: reject files whose extension does not match the content (error `mismatch`). By default the file opens by content |
 | `openArchiveEntries` | `true` | Open files from an archive by clicking a row; `false` shows the list only |
 | `passwordPrompt` | `true` | Show a password field for protected files; `false` gives only the `password` error |
-| `htmlMode` | `'document'` | `'document'`: HTML as a document without scripts and external resources; `'source'`: the markup as text |
+| `htmlMode` | `'document'` | How HTML is shown: `'document'`, `'static'`, `'sandbox'` or `'source'`. See [HTML pages](#html-pages) |
 | `useWorkers` | `true` | Parse in Web Workers; falls back to the main thread automatically on failure |
 | `links` | `'new-tab'` | What a click on a link inside a file does: `'new-tab'` opens it in a new tab (in a WebView: whatever the host does with new windows), `'none'` ignores the click |
 | `onLinkClick` | — | `(url: string) => void`. When set, the viewer never navigates by itself: the application decides (system browser, confirmation, nothing) |
@@ -91,6 +91,35 @@ match counter and "previous / next". Every match is highlighted in yellow and th
 
 The highlight colours are the CSS variables `--fv-hit-bg` and `--fv-hit-current-bg` on the container.
 Highlighting is not printed.
+
+### HTML pages
+
+| `htmlMode` | |
+| --- | --- |
+| `'document'` (default) | The page as a document: headings, paragraphs, lists, tables, links. Scripts, styles and external resources are dropped and never reach the browser. A page that is blank without its scripts gets a notice and a button that shows it in isolation |
+| `'static'` | The same, but scripts are never run: the notice has no button |
+| `'sandbox'` | Every HTML file as a real page, with its scripts and styles, in an isolated frame |
+| `'source'` | The markup as text |
+
+Reports and dashboards saved as one HTML file (load-test reports, notebooks, chart exports) draw themselves with
+scripts and show nothing without them. The viewer does not run scripts on its own: in the default mode the reader
+sees "This page is built by scripts" and decides.
+
+A page shown in isolation runs in an `<iframe sandbox="allow-scripts">` inside another frame of the viewer:
+
+- it has an origin of its own, so it cannot read the application around the viewer, its cookies or its storage;
+- it cannot open windows, submit forms or navigate the top page;
+- a Content Security Policy allows only inline scripts and styles and `data:` / `blob:` resources: requests to
+  the network — images, scripts, styles, `fetch`, WebSocket, beacons — are blocked, and the frame cannot be sent
+  to another address. Links inside the page therefore do not open;
+- the page gets an empty `localStorage` that lives while it is shown.
+
+What isolation does not give: a page can keep the processor busy, and its content is whatever the file says —
+treat it like any page from an unknown source. Zoom, search and printing of the viewer do not reach inside the
+frame, `links` / `onLinkClick` do not apply to it, and a page that needs files next to it or a CDN will stay
+incomplete. Under a Content Security Policy of the application, the frame needs `script-src 'unsafe-inline'`
+and `frame-src` for `about:srcdoc` content: a stricter policy leaves the page blank. Choose `'static'` when
+scripts from files must never run.
 
 ### Printing
 
@@ -196,7 +225,8 @@ Error messages are in English and meant for developers; what the user sees comes
 `Labels` is the interface with every UI string. `LABELS_EN`, `LABELS_RU` and `LABELS_KK` (Kazakh) are complete
 sets; `resolveLabels(tag?)` picks one of them for a BCP 47 tag. Kazakh is `kk`; the country code written as a
 language (`kz`, `kz-KZ`) is accepted and read as `kk` — `normalizeLanguageTag(tag)` does that conversion.
-The search bar uses `search`, `searchPrevious`, `searchNext`, `searchClose` and `searchNoResults`. Two strings contain placeholders:
+The search bar uses `search`, `searchPrevious`, `searchNext`, `searchClose` and `searchNoResults`; scripted HTML pages use
+`htmlScripted`, `htmlRun` and `htmlSandboxed`. Two strings contain placeholders:
 `shownByContent` (`{format}`) and `mediaCodecUnsupported` (`{codec}`).
 
 ## Format helpers

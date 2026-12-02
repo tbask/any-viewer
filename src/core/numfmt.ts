@@ -4,8 +4,11 @@
  *
  * Common cases are covered: grouping and decimals, percent, exponent, the sections
  * "positive;negative;zero", currency symbols, dates and times, durations [h]:mm.
+ * Section colours ([Red], [Color 10]) are reported separately by formatColor().
  * Also: fractions ("# ?/?", "# ?/8"), conditional sections ([>=1000]) and the month-name language from the format code ([$-419]).
  */
+
+import { indexedColor } from './workbook';
 
 export interface NumFmtLocale {
   decimal: string;
@@ -108,6 +111,8 @@ interface Section {
   cond?: { op: string; value: number };
   /** Language of month and day names given in the format code: [$-419] is Russian. */
   lcid?: number;
+  /** Text colour of the section, #rrggbb: [Red], [Color 10]. */
+  color?: string;
 }
 
 interface Compiled {
@@ -147,6 +152,17 @@ function splitSections(code: string): string[] {
   return out;
 }
 
+const NAMED_COLORS: Record<string, string> = { black: '#000000', blue: '#0000ff', cyan: '#00ffff', green: '#00ff00', magenta: '#ff00ff', red: '#ff0000', white: '#ffffff', yellow: '#ffff00' };
+
+/** Colour named in a format section: one of the eight names or [Color 1] … [Color 56] of the workbook palette. */
+function sectionColor(body: string): string | undefined {
+  const name = body.trim().toLowerCase();
+  if (NAMED_COLORS[name]) return NAMED_COLORS[name];
+  const m = /^color\s*(\d{1,2})$/.exec(name);
+  const index = m ? Number(m[1]) : 0;
+  return index >= 1 && index <= 56 ? indexedColor(index + 7) : undefined;
+}
+
 function tokenize(src: string): Section {
   const tokens: Token[] = [];
   const lit = (v: string) => {
@@ -159,6 +175,7 @@ function tokenize(src: string): Section {
   let isFraction = false;
   let cond: Section['cond'];
   let lcid: number | undefined;
+  let color: string | undefined;
   while (i < n) {
     const ch = src[i];
     const lower = ch.toLowerCase();
@@ -189,6 +206,7 @@ function tokenize(src: string): Section {
       } else {
         const c = /^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$/.exec(body);
         if (c) cond = { op: c[1], value: Number(c[2]) };
+        else color = sectionColor(body) ?? color;
       }
       i = end < 0 ? n : end + 1;
     } else if (/^general/i.test(src.slice(i, i + 7))) {
@@ -229,7 +247,7 @@ function tokenize(src: string): Section {
   }
   const hasNum = tokens.some((t) => t.t === 'num');
   const isDate = tokens.some((t) => t.t === 'date' || t.t === 'elapsed' || t.t === 'ampm');
-  return { tokens, isDate, hasNum, isGeneral: tokens.some((t) => t.t === 'general'), isFraction: isFraction && !isDate, cond, lcid };
+  return { tokens, isDate, hasNum, isGeneral: tokens.some((t) => t.t === 'general'), isFraction: isFraction && !isDate, cond, lcid, color };
 }
 
 const cache = new Map<string, Compiled>();
@@ -481,16 +499,8 @@ function formatDate(serial: number, section: Section, baseLocale: NumFmtLocale, 
   return out;
 }
 
-/**
- * Formats a number by a format code.
- * @param date1904 the workbook uses the 1904 date system (old Mac files)
- */
-export function formatValue(value: number, code: string | undefined, locale: NumFmtLocale, date1904 = false): string {
-  if (!code || code === 'General' || code === '@') return formatGeneral(value, locale);
-  if (code.includes('\u0001')) code = code.replace('\u0001', locale.shortDate);
-  const { sections } = compile(code);
-
-  // Section choice: "positive; negative; zero; text".
+/** The section of a format that applies to a number: "positive; negative; zero; text", or sections with conditions. */
+function pickSection(value: number, sections: Section[]): { section: Section; useAbs: boolean } {
   let section = sections[0];
   let useAbs = false;
   if (sections.some((s) => s.cond)) {
@@ -506,6 +516,28 @@ export function formatValue(value: number, code: string | undefined, locale: Num
   } else if (sections.length >= 3 && value === 0) {
     section = sections[2];
   }
+  return { section, useAbs };
+}
+
+/**
+ * Text colour a format gives to a number, #rrggbb: `#,##0.00;[Red]-#,##0.00` shows negative numbers in red.
+ * `undefined` when the section that applies names no colour.
+ */
+export function formatColor(value: number, code: string | undefined): string | undefined {
+  if (!code || code.indexOf('[') < 0) return undefined;
+  const { sections } = compile(code);
+  return pickSection(value, sections).section.color;
+}
+
+/**
+ * Formats a number by a format code.
+ * @param date1904 the workbook uses the 1904 date system (old Mac files)
+ */
+export function formatValue(value: number, code: string | undefined, locale: NumFmtLocale, date1904 = false): string {
+  if (!code || code === 'General' || code === '@') return formatGeneral(value, locale);
+  if (code.includes('\u0001')) code = code.replace('\u0001', locale.shortDate);
+  const { sections } = compile(code);
+  const { section, useAbs } = pickSection(value, sections);
   if (section.tokens.length === 0) return '';
 
   if (section.isDate) {

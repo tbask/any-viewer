@@ -420,6 +420,9 @@ h4.fv-doc-h, h5.fv-doc-h, h6.fv-doc-h { font-size: 1em; margin: 0.4em 0 0.2em; }
 .fv-doc-table td { border: 1px solid #9aa1ab; padding: 3pt 5pt; vertical-align: top; min-width: 2em; }
 .fv-doc-empty { color: #6b7280; text-align: center; padding: 40px 0; }
 
+.fv-html-frame { width: 100%; height: 100%; border: 0; background: #ffffff; }
+.fv-html-prompt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: var(--_muted); background: var(--_bg); }
+
 /* --- audio and video --- */
 .fv-media { display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--_bg); }
 .fv-media-video { background: #000000; padding: 0; }

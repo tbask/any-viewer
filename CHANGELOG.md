@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/). While the version is 0.x, minor releases may contain breaking changes.
 
+## [0.13.0] - 2026-12-02
+
+### Added
+
+- HTML pages that are built by scripts (load-test reports, dashboards, chart exports) can be shown. Such a page
+  used to open as "The file is empty". Now it gets a notice with a button that shows it in an isolated frame:
+  a sandboxed `<iframe>` with an origin of its own and a Content Security Policy that blocks the network and
+  navigation. Scripts are still never run without the reader asking.
+- `htmlMode: 'sandbox'` shows every HTML file that way; `htmlMode: 'static'` never runs scripts (no button).
+  The WebView host page takes `html=static|sandbox|source`. New labels: `htmlScripted`, `htmlRun`, `htmlSandboxed`.
+- Colours of number formats in xlsx and xls: `#,##0.00;[Red]-#,##0.00` shows negative numbers in red, as do
+  the built-in currency formats. Named colours and `[Color 1]`–`[Color 56]` are supported.
+
+### Changed
+
+- A spreadsheet can be zoomed out to 25 % (was 60 %).
+- A custom `labels` object typed as `Labels` needs the three new strings.
+
 ## [0.12.0] - 2026-12-02
 
 ### Added

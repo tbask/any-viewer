@@ -171,6 +171,8 @@ export interface DocModel {
   pageWidth?: number;
   marginLeft?: number;
   marginRight?: number;
+  /** HTML only: the page has scripts and next to no text of its own, so it shows nothing without them. */
+  scripted?: boolean;
 }
 
 const IMAGE_MIME: Record<string, string> = {

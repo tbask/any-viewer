@@ -17,6 +17,12 @@ Viewers are a classic target, so this is how hostile input is handled:
   inserted as text nodes.
 - **HTML files** are rendered from a parsed, filtered tree: scripts, styles, forms, frames, event attributes and
   images are dropped, and the page makes no network requests. `htmlMode: 'source'` shows the markup as text.
+- **HTML pages built by scripts** (reports, dashboards) are blank in that form. Scripts are never run on their
+  own: the reader gets a notice and a button, and the page then runs in a sandboxed frame with an origin of its
+  own and a Content Security Policy that blocks the network and navigation — see
+  [HTML pages](./api.md#html-pages). `htmlMode: 'static'` removes the button, `'sandbox'` shows every HTML file
+  that way. The sandbox keeps the page away from the application and the network; it does not make the content
+  of the page trustworthy, and it cannot stop a page from using the processor.
 - **SVG** is shown through an `<img>` element, where scripts do not run and external resources do not load.
 - **Links** in documents open in a new tab with `rel="noopener noreferrer"`; only `http`, `https` and `mailto` are kept.
   In a WebView set `onLinkClick` (hand the URL to the system browser) or `links: 'none'`, so that a link cannot

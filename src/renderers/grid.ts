@@ -16,6 +16,7 @@ const OVERSCAN_ROWS = 8;
 const OVERSCAN_COLS = 2;
 const BASE_FONT = 13;
 const BASE_ROW = 28;
+const MIN_ZOOM = 0.25; // a wide sheet can be shrunk until it fits the screen
 const MAX_SCROLL_HEIGHT = 15_000_000; // safe element height limit across browsers
 const PRINT_MAX_ROWS = 5000; // rows of a sheet that go to the printer
 
@@ -573,7 +574,7 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     hitKeys = new Set();
     currentHit = -1;
     detail.hidden = true;
-    zoom = clamp(zoom, 0.6, maxZoom());
+    zoom = clamp(zoom, MIN_ZOOM, maxZoom());
     layout();
     scroller.scrollTop = 0;
     scroller.scrollLeft = 0;
@@ -593,7 +594,7 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     const anchorPart = meta.rowCount ? (scroller.scrollTop - rowTop(anchorRow)) / Math.max(1, rowHeightAt(anchorRow)) : 0;
     const total = colX[meta.columnCount];
     const leftRatio = total > 0 ? scroller.scrollLeft / total : 0;
-    zoom = clamp(next, 0.6, maxZoom());
+    zoom = clamp(next, MIN_ZOOM, maxZoom());
     layout();
     scroller.scrollTop = meta.rowCount ? rowTop(anchorRow) + anchorPart * rowHeightAt(anchorRow) : 0;
     scroller.scrollLeft = leftRatio * colX[meta.columnCount];

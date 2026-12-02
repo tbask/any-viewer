@@ -3,7 +3,7 @@
  * A workbook is a zip archive of XML: shared strings, styles, a file per sheet. Sheets are parsed as a stream and lazily:
  * until the user opens a sheet, its XML is not read.
  */
-import { builtinFormat, createLocale, formatGeneral, formatValue, type NumFmtLocale } from '../core/numfmt';
+import { builtinFormat, createLocale, formatColor, formatGeneral, formatValue, type NumFmtLocale } from '../core/numfmt';
 import { indexedColor, parseCellRef, parseRangeRef, SheetBuilder, StyleTable, type CellRun, type CellStyle, type SheetModel, type Workbook, type WorkbookOptions } from '../core/workbook';
 import { attr, child, childrenOf, decodeXmlBytes, localName, parseXml, parseXmlSax, type XmlNode } from '../core/xml';
 import { makeColorResolver, readThemeColors } from '../core/chart';
@@ -301,7 +301,8 @@ interface SheetRef {
   path: string;
 }
 
-function parseSheet(xml: string, sst: SharedStrings, xfs: Xf[], locale: NumFmtLocale, date1904: boolean, maxRows: number, rightStyle: number, conditional: Conditional[], raw: Map<number, number | string>): SheetBuilder {
+function parseSheet(xml: string, sst: SharedStrings, xfs: Xf[], locale: NumFmtLocale, date1904: boolean, maxRows: number, styles: StyleTable, conditional: Conditional[], raw: Map<number, number | string>): SheetBuilder {
+  const rightStyle = styles.add({ align: 'right' });
   const allValues = needsAllValues(conditional);
   const builder = new SheetBuilder(maxRows);
   let row = -1;
@@ -317,6 +318,7 @@ function parseSheet(xml: string, sst: SharedStrings, xfs: Xf[], locale: NumFmtLo
     if (row < 0 || col < 0) return;
     let text = '';
     let numeric = false;
+    let tint: string | undefined;
     let richRuns: CellRun[] | undefined;
     if (value !== '' || cellType === 'inlineStr') {
       switch (cellType) {
@@ -339,10 +341,12 @@ function parseSheet(xml: string, sst: SharedStrings, xfs: Xf[], locale: NumFmtLo
           const num = Number(value);
           numeric = Number.isFinite(num);
           text = numeric ? (cellXf?.format ? formatValue(num, cellXf.format, locale, date1904) : formatGeneral(num, locale)) : value;
+          if (numeric) tint = formatColor(num, cellXf?.format);
         }
       }
     }
-    builder.set(row, col, text, (numeric ? cellXf?.numStyle : cellXf?.style) ?? (numeric ? rightStyle : 0));
+    const styleId = (numeric ? cellXf?.numStyle : cellXf?.style) ?? (numeric ? rightStyle : 0);
+    builder.set(row, col, text, tint ? styles.withColor(styleId, tint) : styleId);
     if (richRuns) builder.setRich(row, col, richRuns);
     // Conditional formatting needs source values, not formatted text.
     if (conditional.length && text !== '' && raw.size < 400_000 && (allValues || inConditional(conditional, row, col))) raw.set(row * 16384 + col, numeric ? Number(value) : text);
@@ -468,7 +472,7 @@ export async function openXlsx(blob: Blob, options: WorkbookOptions): Promise<Wo
         const xml = decodeXmlBytes(await zip.read(sheets[i].path));
         const conditional = parseConditional(xml, dxfs);
         const raw = new Map<number, number | string>();
-        const builder = parseSheet(xml, sst, xfs, locale, date1904, options.maxRows, styles.add({ align: 'right' }), conditional, raw);
+        const builder = parseSheet(xml, sst, xfs, locale, date1904, options.maxRows, styles, conditional, raw);
         if (conditional.length) applyConditional(conditional, raw, builder, styles, themeColor);
         // Sparklines: data comes from cells of this or another sheet.
         for (const spark of parseSparklines(xml)) {
