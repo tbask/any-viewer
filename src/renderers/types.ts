@@ -20,6 +20,25 @@ export interface RenderContext {
   setZoomLabel(text: string | null): void;
   /** Open a nested file (from an archive) in the same viewer; the "back" button returns. */
   openEntry?(blob: Blob, name: string): void;
+  /** The searchable content was replaced (another sheet was selected): a search in progress is run again. */
+  searchChanged?(): void;
+}
+
+export interface SearchResult {
+  /** Number of matches found. */
+  total: number;
+  /** The match to show first: the nearest one at or below what is on screen; -1 when there are none. */
+  start: number;
+  /** The limit on matches was reached: there may be more. */
+  capped?: boolean;
+}
+
+/** Search inside the opened file. A renderer without it shows content that has no text to search. */
+export interface RendererSearch {
+  /** Finds and highlights every match; an empty query removes the highlighting. */
+  find(query: string): Promise<SearchResult>;
+  /** Makes a match the current one and scrolls to it. */
+  select(index: number): void;
 }
 
 export interface RendererHandle {
@@ -34,6 +53,7 @@ export interface RendererHandle {
    * the visible rows). Without it the rendered content is printed.
    */
   printContent?(): Promise<HTMLElement>;
+  search?: RendererSearch;
 }
 
 export type RendererFactory = (ctx: RenderContext) => Promise<RendererHandle>;

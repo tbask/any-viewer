@@ -19,7 +19,7 @@ import {
   type ViewerLimits,
   type ViewerOptions,
 } from './types';
-import { el, type RenderContext, type RendererFactory, type RendererHandle } from './renderers/types';
+import { clamp, el, type RenderContext, type RendererFactory, type RendererHandle, type SearchResult } from './renderers/types';
 
 /** Renderers are loaded on demand: a user who opens a picture does not download the PDF code. */
 const image = () => import('./renderers/image').then((m) => m.createImageRenderer);
@@ -78,6 +78,12 @@ function icon(path: string): SVGSVGElement {
   return svg;
 }
 const ICON_DOWNLOAD = 'M12 4v11m0 0l-4-4m4 4l4-4M5 19h14';
+const ICON_SEARCH = 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-4.1-4.1';
+const ICON_UP = 'M6 15l6-6l6 6';
+const ICON_DOWN = 'M6 9l6 6l6-6';
+const ICON_CLOSE = 'M6 6l12 12M18 6L6 18';
+/** Pause after the last keystroke before the search runs. */
+const SEARCH_DELAY = 180;
 const ICON_PRINT = 'M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2M7 14h10v6H7z';
 
 export function createViewer(container: HTMLElement, userOptions: ViewerOptions = {}): Viewer {
@@ -114,6 +120,9 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
       b.title = labels[label];
       b.setAttribute('aria-label', labels[label]);
     }
+    findInput.placeholder = labels.search;
+    findInput.setAttribute('aria-label', labels.search);
+    updateFind();
   };
   zoomBox.append(
     makeButton('−', 'zoomOut', () => handle?.zoomOut?.()),
@@ -134,11 +143,47 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   const downloadButton = makeButton(icon(ICON_DOWNLOAD), 'download', () => void download().catch(() => undefined));
   printButton.hidden = true;
   downloadButton.hidden = true;
+  const searchButton = makeButton(icon(ICON_SEARCH), 'search', () => (findOpen ? closeSearch() : openSearch()));
+  searchButton.hidden = true;
+  searchButton.setAttribute('aria-pressed', 'false');
   const actions = el('div', 'fv-actions');
-  actions.append(printButton, downloadButton);
+  actions.append(searchButton, printButton, downloadButton);
   bar.append(backButton, nameEl, pagesEl, zoomBox, actions);
-  refreshChrome();
   bar.hidden = options.toolbar === false;
+
+  // Search bar: a row under the toolbar with the field, the counter and "previous / next".
+  const findBar = el('div', 'fv-find');
+  findBar.setAttribute('role', 'search');
+  findBar.hidden = true;
+  const findInput = el('input', 'fv-find-input');
+  findInput.type = 'text';
+  findInput.autocomplete = 'off';
+  findInput.spellcheck = false;
+  findInput.setAttribute('autocapitalize', 'off');
+  findInput.setAttribute('autocorrect', 'off');
+  findInput.setAttribute('inputmode', 'search');
+  findInput.setAttribute('enterkeyhint', 'search');
+  const findCount = el('span', 'fv-find-count');
+  findCount.setAttribute('aria-live', 'polite');
+  const findPrev = makeButton(icon(ICON_UP), 'searchPrevious', () => stepFind(-1));
+  const findNext = makeButton(icon(ICON_DOWN), 'searchNext', () => stepFind(1));
+  const findClose = makeButton(icon(ICON_CLOSE), 'searchClose', () => closeSearch());
+  findClose.classList.add('fv-find-close');
+  findBar.append(findInput, findCount, findPrev, findNext, findClose);
+  let findOpen = false;
+  let findTotal = 0;
+  let findIndex = -1;
+  let findCapped = false;
+  let findPending = false;
+  let findTicket = 0;
+  let findTimer: ReturnType<typeof setTimeout> | undefined;
+  function updateFind(): void {
+    const has = findInput.value !== '';
+    findCount.textContent = !has ? '' : findPending ? '…' : findTotal ? `${findIndex + 1} ${labels.of} ${findTotal}${findCapped ? '+' : ''}` : labels.searchNoResults;
+    findBar.classList.toggle('fv-find-none', has && !findPending && findTotal === 0);
+    findPrev.disabled = findNext.disabled = findTotal === 0;
+  }
+  refreshChrome();
 
   const notice = el('div', 'fv-notice');
   notice.hidden = true;
@@ -147,7 +192,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   overlay.setAttribute('role', 'status');
   overlay.hidden = true;
   stage.appendChild(overlay);
-  frame.append(bar, notice, stage);
+  frame.append(bar, findBar, notice, stage);
   root.replaceChildren(style, frame);
 
   /** What to remove from the container itself when the viewer is destroyed. */
@@ -304,7 +349,110 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   const updateActions = () => {
     downloadButton.hidden = !(options.download === true && file);
     printButton.hidden = !(options.print === true && shown && handle && printable(shown.kind));
+    searchButton.hidden = !(options.search !== false && handle?.search);
+    // While a file is loading the bar stays: the same text is searched in the file that opens.
+    if (findOpen && phase !== 'loading' && !handle?.search) findOpen = false;
+    findBar.hidden = !findOpen;
+    searchButton.setAttribute('aria-pressed', String(findOpen));
   };
+
+  const resetFind = () => {
+    clearTimeout(findTimer);
+    findTimer = undefined;
+    findTicket++;
+    findTotal = 0;
+    findIndex = -1;
+    findCapped = false;
+    findPending = false;
+    updateFind();
+  };
+
+  /** Searches the opened file for the text in the field and shows the match nearest to what is on screen. */
+  const runFind = async (): Promise<void> => {
+    clearTimeout(findTimer);
+    findTimer = undefined;
+    const provider = handle?.search;
+    const ticket = ++findTicket;
+    if (!provider) return;
+    const query = findOpen ? findInput.value : '';
+    findPending = query !== '';
+    if (findPending) updateFind();
+    let result: SearchResult = { total: 0, start: -1 };
+    try {
+      result = await provider.find(query);
+    } catch {
+      /* nothing is found */
+    }
+    if (ticket !== findTicket || handle?.search !== provider) return;
+    findPending = false;
+    findTotal = result.total;
+    findCapped = result.capped === true;
+    findIndex = result.total ? clamp(result.start, 0, result.total - 1) : -1;
+    if (findIndex >= 0) provider.select(findIndex);
+    updateFind();
+  };
+
+  function stepFind(delta: number): void {
+    // Enter pressed before the pause after typing has passed: search now.
+    if (findTimer !== undefined) {
+      void runFind();
+      return;
+    }
+    if (!findTotal || findPending) return;
+    findIndex = (findIndex + delta + findTotal) % findTotal;
+    handle?.search?.select(findIndex);
+    updateFind();
+  }
+
+  function openSearch(query?: string): void {
+    if (destroyed || !handle?.search) return;
+    findOpen = true;
+    if (query !== undefined) findInput.value = query;
+    updateActions();
+    findInput.focus({ preventScroll: true });
+    findInput.select();
+    if (findInput.value) void runFind();
+    else updateFind();
+  }
+
+  function closeSearch(): void {
+    if (!findOpen) return;
+    const hadFocus = findBar.contains(root.activeElement);
+    findOpen = false;
+    resetFind();
+    void handle?.search?.find('').catch(() => undefined);
+    updateActions();
+    // The keyboard goes back to the content, so that the arrow keys scroll it.
+    if (hadFocus) host?.querySelector<HTMLElement>('[tabindex]')?.focus({ preventScroll: true });
+  }
+
+  findInput.addEventListener('input', () => {
+    clearTimeout(findTimer);
+    findTimer = setTimeout(() => void runFind(), SEARCH_DELAY);
+  });
+  findBar.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      stepFind(e.shiftKey ? -1 : 1);
+    }
+  });
+  frame.addEventListener('keydown', (e) => {
+    const mod = (e.ctrlKey || e.metaKey) && !e.altKey;
+    if (mod && e.code === 'KeyF') {
+      // Without something to search the key is left to the browser.
+      if (options.search === false || !handle?.search) return;
+      e.preventDefault();
+      openSearch();
+    } else if (findOpen && (e.key === 'F3' || (mod && e.code === 'KeyG'))) {
+      e.preventDefault();
+      stepFind(e.shiftKey ? -1 : 1);
+    } else if (findOpen && e.key === 'Escape') {
+      // Escape closes the search first, not the dialog the viewer may be shown in.
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch();
+    }
+  });
 
   /** Fetches a file that was handed to the engine by URL (a PDF is loaded in parts, never as a whole). */
   const fetchFile = async (url: string): Promise<Blob> => {
@@ -413,6 +561,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
     shown = null;
     shownPassword = undefined;
     phase = 'idle';
+    resetFind();
     updateActions();
     resetChrome();
     nameEl.textContent = '';
@@ -459,8 +608,11 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   /** `quiet`: the same file is rendered again (a language change), so the application is not notified a second time. */
   const openInner = async (source: FileSource, openOptions: OpenOptions = {}, quiet = false): Promise<OpenedFileInfo> => {
     if (destroyed) throw new ViewerError('aborted', 'Viewer destroyed');
+    const searching = findOpen;
     close();
     phase = 'loading';
+    findOpen = searching;
+    updateActions();
     backButton.hidden = parents.length === 0;
     last = { source, options: { ...openOptions, password: undefined } };
     const controller = new AbortController();
@@ -522,6 +674,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
           if (found.empty) {
             const info: OpenedFileInfo = { name: src.name, format, kind: kindOf(format), size: 0, empty: true };
             phase = 'shown';
+            updateActions();
             if (!quiet) options.onLoad?.(info);
             return info;
           }
@@ -593,6 +746,11 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
         setZoomLabel: (text) => {
           if (!stale()) zoomLabel.textContent = text ?? '';
         },
+        searchChanged: () => {
+          if (stale()) return;
+          resetFind();
+          if (findOpen && findInput.value) void runFind();
+        },
       };
       if (fixedNotice) setText(notice, fixedNotice);
       let created: RendererHandle;
@@ -610,6 +768,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
       shownPassword = openOptions.password;
       phase = 'shown';
       updateActions();
+      if (findOpen && findInput.value) void runFind();
       ownGestures = kindOf(renderFormat) === 'image' || kindOf(renderFormat) === 'pdf';
       zoomBox.hidden = !(created.zoomIn && created.zoomOut);
       overlay.hidden = true;
@@ -628,6 +787,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
         host = null;
         resetChrome();
         phase = 'error';
+        updateActions();
         showError(error);
         if (!quiet) options.onError?.(error);
       }
@@ -646,11 +806,13 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
     close: () => {
       parents.length = 0;
       backButton.hidden = true;
+      findOpen = false;
       close();
     },
     destroy() {
       if (destroyed) return;
       for (const undo of cleanups.splice(0)) undo();
+      findOpen = false;
       close();
       destroyed = true;
       root.replaceChildren();
@@ -673,5 +835,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
     },
     download,
     print,
+    openSearch,
+    closeSearch,
   };
 }

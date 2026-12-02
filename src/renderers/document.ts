@@ -8,6 +8,7 @@ import { fontFamilyCss, type Block, type DocModel, type Inline, type ParaStyle, 
 import type { DocFormat } from '../formats/documents';
 import { ViewerError } from '../types';
 import { renderChart } from './chart';
+import { createDomSearch } from './find';
 import { renderMath } from './math';
 import { createShapeRenderer } from './shapes';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
@@ -426,6 +427,7 @@ export async function createDocumentRenderer(ctx: RenderContext): Promise<Render
   ctx.setZoomLabel('100%');
 
   return {
+    search: createDomSearch(page, scroller),
     zoomIn: () => setZoom(zoom * 1.15),
     zoomBy: (factor) => setZoom(zoom * factor),
     zoomOut: () => setZoom(zoom / 1.15),

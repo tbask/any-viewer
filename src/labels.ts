@@ -60,6 +60,11 @@ export const LABELS_RU: Labels = {
   validity: 'Срок действия сертификата',
   download: 'Скачать',
   print: 'Печать',
+  search: 'Поиск',
+  searchPrevious: 'Предыдущее совпадение',
+  searchNext: 'Следующее совпадение',
+  searchClose: 'Закрыть поиск',
+  searchNoResults: 'Ничего не найдено',
 };
 
 export const LABELS_EN: Labels = {
@@ -122,6 +127,11 @@ export const LABELS_EN: Labels = {
   validity: 'Certificate validity',
   download: 'Download',
   print: 'Print',
+  search: 'Search',
+  searchPrevious: 'Previous match',
+  searchNext: 'Next match',
+  searchClose: 'Close search',
+  searchNoResults: 'No matches',
 };
 
 export const LABELS_KK: Labels = {
@@ -184,6 +194,11 @@ export const LABELS_KK: Labels = {
   validity: 'Сертификаттың жарамдылық мерзімі',
   download: 'Жүктеп алу',
   print: 'Басып шығару',
+  search: 'Іздеу',
+  searchPrevious: 'Алдыңғы сәйкестік',
+  searchNext: 'Келесі сәйкестік',
+  searchClose: 'Іздеуді жабу',
+  searchNoResults: 'Ештеңе табылмады',
 };
 
 /** Built-in label sets by language code. Add your own language with the `labels` option. */

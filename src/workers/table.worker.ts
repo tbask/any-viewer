@@ -5,6 +5,7 @@
  */
 import type { TableRequest, TableResponse } from '../core/table-source';
 import type { SheetModel, Workbook } from '../core/workbook';
+import { findCells } from '../core/search';
 import { openWorkbook } from '../formats/tables';
 
 let workbook: Workbook | null = null;
@@ -21,6 +22,10 @@ async function handle(msg: TableRequest): Promise<TableResponse> {
   if (msg.type === 'sheet') {
     sheet = await workbook.openSheet(msg.index);
     return { id: msg.id, ok: true, meta: sheet.meta };
+  }
+  if (msg.type === 'find') {
+    const active = sheet;
+    return { id: msg.id, ok: true, hits: findCells((start, end) => active.getRows(start, end), active.meta.rowCount, msg.needle, msg.limit) };
   }
   return { id: msg.id, ok: true, block: sheet.getRows(msg.start, msg.end) };
 }

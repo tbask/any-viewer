@@ -6,8 +6,9 @@
  * PDF parsing runs in a worker; a file by URL is fetched in ranges (HTTP Range).
  */
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
+import { findAll, foldText, MAX_MATCHES } from '../core/search';
 import { ViewerError } from '../types';
-import { clamp, el, type RenderContext, type RendererHandle } from './types';
+import { clamp, el, type RenderContext, type RendererHandle, type RendererSearch } from './types';
 
 const PAGE_GAP = 12;
 const MAX_FIT_SCALE = 2;
@@ -26,6 +27,37 @@ interface PageSlot {
   task: RenderTask | null;
   page: PDFPageProxy | null;
   wanted: boolean;
+  /** Layer with the search highlighting, above the canvas. */
+  hits: HTMLDivElement | null;
+}
+
+/** A piece of text of a page as PDF.js reports it, placed in page coordinates at scale 1. */
+interface TextItem {
+  /** Offset of the piece in the text of the page. */
+  start: number;
+  str: string;
+  /** Start of the baseline. */
+  x: number;
+  y: number;
+  angle: number;
+  width: number;
+  height: number;
+  ascent: number;
+  family: string;
+}
+
+interface PageText {
+  folded: string;
+  items: TextItem[];
+}
+
+interface PdfHit {
+  page: number;
+  /** Top left corner of the first highlighted box, in page coordinates at scale 1. */
+  x: number;
+  y: number;
+  height: number;
+  boxes: HTMLElement[];
 }
 
 function withSlash(url: string): string {
@@ -125,6 +157,7 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
       task: null,
       page: n === 1 ? first : null,
       wanted: false,
+      hits: null,
     });
   }
 
@@ -151,6 +184,7 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
       slot.canvas.style.width = `${w}px`;
       slot.canvas.style.height = `${h}px`;
     }
+    if (slot.hits) slot.hits.style.transform = `scale(${s})`;
   };
 
   const updatePageInfo = () => {
@@ -228,6 +262,7 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
     slot.canvas = canvas;
     slot.renderedScale = scale;
     slot.box.replaceChildren(canvas);
+    if (slot.hits) slot.box.appendChild(slot.hits);
     if (old) {
       old.width = 0;
       old.height = 0;
@@ -252,7 +287,10 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
         } catch {
           // A failure of one page must not stop the others; mark it as rendered.
           next.renderedScale = scale;
-          if (!next.canvas) next.box.replaceChildren(el('div', 'fv-pdf-page-error', '⚠'));
+          if (!next.canvas) {
+            next.box.replaceChildren(el('div', 'fv-pdf-page-error', '⚠'));
+            if (next.hits) next.box.appendChild(next.hits);
+          }
         }
       }
     } finally {
@@ -373,11 +411,156 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
 
   const zoomSteps = (factor: number) => setZoom(zoom * factor);
 
+  // ----- search -----
+  // The text of every page comes from PDF.js together with the place of each piece on the page; matches are
+  // drawn as translucent boxes above the canvas. A scanned PDF has no text and nothing is found in it.
+  const texts: (PageText | undefined)[] = [];
+  let hits: PdfHit[] = [];
+  let currentHit = -1;
+  let searchTicket = 0;
+  let ruler: CanvasRenderingContext2D | null | undefined;
+
+  const loadText = async (slot: PageSlot): Promise<PageText> => {
+    const page = slot.page ?? (slot.page = await doc.getPage(slot.num));
+    const viewport = page.getViewport({ scale: 1 });
+    if (!slot.sized) {
+      slot.width = viewport.width;
+      slot.height = viewport.height;
+      slot.sized = true;
+      sizeSlot(slot);
+    }
+    const content = await page.getTextContent();
+    const items: TextItem[] = [];
+    let text = '';
+    for (const item of content.items) {
+      if (!('str' in item)) continue;
+      if (item.str) {
+        const tx = pdfjs.Util.transform(viewport.transform, item.transform) as number[];
+        const style = content.styles[item.fontName];
+        const height = Math.hypot(tx[2], tx[3]);
+        const ascent = style?.ascent ? style.ascent : style?.descent ? 1 + style.descent : 0.8;
+        items.push({ start: text.length, str: item.str, x: tx[4], y: tx[5], angle: Math.atan2(tx[1], tx[0]), width: item.width, height, ascent: height * ascent, family: style?.fontFamily || 'sans-serif' });
+        text += item.str;
+      }
+      // The end of a line separates words.
+      if (item.hasEOL) text += ' ';
+    }
+    if (!slot.wanted && slot.num !== 1) page.cleanup();
+    return { folded: foldText(text), items };
+  };
+
+  /** Share of the width of `str` taken by its first `count` characters, measured with a similar font. */
+  const widthShare = (item: TextItem, count: number): number => {
+    if (count <= 0) return 0;
+    if (count >= item.str.length) return 1;
+    if (ruler === undefined) ruler = document.createElement('canvas').getContext('2d');
+    if (ruler) {
+      ruler.font = `20px ${item.family}`;
+      const whole = ruler.measureText(item.str).width;
+      if (whole > 0) return ruler.measureText(item.str.slice(0, count)).width / whole;
+    }
+    return count / item.str.length;
+  };
+
+  const clearHits = () => {
+    for (const slot of slots) {
+      slot.hits?.remove();
+      slot.hits = null;
+    }
+    hits = [];
+    currentHit = -1;
+  };
+
+  /** Draws the boxes of one match: one box per piece of text it covers. */
+  const addHit = (slot: PageSlot, text: PageText, from: number, to: number) => {
+    const { items } = text;
+    let lo = 0;
+    let hi = items.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (items[mid].start <= from) lo = mid;
+      else hi = mid - 1;
+    }
+    const boxes: HTMLElement[] = [];
+    let first: TextItem | null = null;
+    for (let i = lo; i < items.length && items[i].start < to; i++) {
+      const item = items[i];
+      const a = Math.max(0, from - item.start);
+      const b = Math.min(item.str.length, to - item.start);
+      if (b <= a) continue;
+      const left = widthShare(item, a) * item.width;
+      const width = Math.max(1, widthShare(item, b) * item.width - left);
+      const box = el('div', 'fv-pdf-hit');
+      box.style.top = `${item.y - item.ascent}px`;
+      box.style.width = `${width}px`;
+      box.style.height = `${item.height}px`;
+      if (Math.abs(item.angle) > 0.001) {
+        // Rotated text: the box turns around the start of the baseline.
+        box.style.left = `${item.x}px`;
+        box.style.transformOrigin = `0 ${item.ascent}px`;
+        box.style.transform = `rotate(${item.angle}rad) translateX(${left}px)`;
+      } else box.style.left = `${item.x + left}px`;
+      if (!slot.hits) {
+        slot.hits = el('div', 'fv-pdf-hits');
+        slot.hits.style.transform = `scale(${displayScale()})`;
+        slot.box.appendChild(slot.hits);
+      }
+      slot.hits.appendChild(box);
+      boxes.push(box);
+      first ??= item;
+    }
+    if (first) hits.push({ page: slot.num, x: first.x, y: first.y - first.ascent, height: first.height, boxes });
+  };
+
+  const search: RendererSearch = {
+    async find(query) {
+      const ticket = ++searchTicket;
+      clearHits();
+      const needle = foldText(query);
+      if (!needle) return { total: 0, start: -1 };
+      for (const slot of slots) {
+        let text = texts[slot.num];
+        if (!text) {
+          try {
+            text = await loadText(slot);
+          } catch {
+            // A page that cannot be read is skipped.
+            text = { folded: '', items: [] };
+          }
+          if (destroyed || ticket !== searchTicket) return { total: 0, start: -1 };
+          texts[slot.num] = text;
+        }
+        for (const at of findAll(text.folded, needle, MAX_MATCHES - hits.length)) addHit(slot, text, at, at + needle.length);
+        if (hits.length >= MAX_MATCHES) break;
+      }
+      // Start from the page that is on screen.
+      let start = hits.findIndex((hit) => hit.page >= currentPage);
+      if (start < 0 && hits.length) start = 0;
+      return { total: hits.length, start, capped: hits.length >= MAX_MATCHES };
+    },
+    select(index) {
+      for (const box of hits[currentHit]?.boxes ?? []) box.classList.remove('fv-pdf-hit-current');
+      currentHit = index;
+      const hit = hits[index];
+      if (!hit) return;
+      for (const box of hit.boxes) box.classList.add('fv-pdf-hit-current');
+      const slot = slots[hit.page - 1];
+      const s = displayScale();
+      const top = slot.box.offsetTop + hit.y * s;
+      const left = slot.box.offsetLeft + hit.x * s;
+      const margin = 24;
+      if (top < scroller.scrollTop + margin || top + hit.height * s > scroller.scrollTop + scroller.clientHeight - margin) scroller.scrollTop = Math.max(0, top - scroller.clientHeight / 2);
+      if (left < scroller.scrollLeft + margin || left > scroller.scrollLeft + scroller.clientWidth - 3 * margin) scroller.scrollLeft = Math.max(0, left - scroller.clientWidth / 2);
+    },
+  };
+
   return {
+    search,
     zoomIn: () => zoomSteps(1.25),
     zoomOut: () => zoomSteps(0.8),
     zoomReset: () => setZoom(1),
     destroy() {
+      searchTicket++;
       if (scrollFrame) cancelAnimationFrame(scrollFrame);
       observer.disconnect();
       resizeObserver.disconnect();

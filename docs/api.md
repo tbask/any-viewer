@@ -26,6 +26,7 @@ Creates a viewer inside `container` and returns a [`Viewer`](#viewer).
 | `locale` | browser language | BCP 47 tag, e.g. `'en-GB'`, `'ru-RU'`, `'kk-KZ'`: numbers and dates in spreadsheets and charts, and the interface language unless `uiLanguage` is set. Can be changed later with `setLocale()` |
 | `download` | `false` | Show a "Download" button in the toolbar; it saves the file as it was received |
 | `print` | `false` | Show a "Print" button in the toolbar. See [Printing](#printing) |
+| `search` | `true` | Search inside the opened file: a toolbar button and Ctrl/Cmd+F. `false` removes the button and leaves the key to the browser. See [Search](#search) |
 | `limits` | see [Limits](#limits) | Size limits |
 | `pdf.assetsUrl` | — | URL of the folder with PDF.js assets |
 | `pdf.workerSrc` | bundled | URL of an external PDF.js worker file (needed under a strict CSP) |
@@ -58,6 +59,38 @@ Creates a viewer inside `container` and returns a [`Viewer`](#viewer).
 | `setLocale(locale)` | Changes the language at run time: interface strings and number and date formats. The opened file is rendered again from the bytes already loaded (scroll position and zoom are reset); `onLoad` is not called again. `undefined` returns to the browser language |
 | `download()` | Saves the opened file. Works whether or not the button is shown. Returns a `Promise` |
 | `print()` | Prints the opened file. Works whether or not the button is shown. Returns a `Promise` |
+| `openSearch(query?)` | Opens the search bar; with `query` also searches for that text. Works whether or not the button is shown; does nothing for a file without text (images, audio, video) |
+| `closeSearch()` | Closes the search bar and removes the highlighting |
+
+### Search
+
+The toolbar button, or Ctrl/Cmd+F while the keyboard focus is inside the viewer, opens a bar with a field, a
+match counter and "previous / next". Every match is highlighted in yellow and the current one in orange.
+
+| Key | |
+| --- | --- |
+| Ctrl/Cmd+F | Open the bar, or select the text in it |
+| Enter, F3, Ctrl/Cmd+G | Next match |
+| Shift+Enter, Shift+F3, Ctrl/Cmd+Shift+G | Previous match |
+| Escape | Close the bar; the highlighting disappears |
+
+- The search ignores case, treats every kind of space as a space and "ё" as "е". It looks for the text as
+  typed: no wildcards, no regular expressions.
+- It starts from what is on screen and wraps around at the end.
+- **Documents, presentations, text, archive lists**: a match may run across formatting (a word that is half
+  bold) but not across paragraphs or table cells. Text inside charts and formulas is not searched.
+- **Spreadsheets**: the cells of the active sheet are searched by the text they show (formatted values, not
+  formulas), and a cell that contains the text is highlighted as a whole. Switching the sheet repeats the search there.
+- **PDF**: the text layer of every page is searched, so a search in a long PDF opened by URL downloads the pages
+  it has not shown yet. A scanned PDF has no text and nothing is found in it. Highlight boxes are placed from
+  the text positions PDF.js reports and may be off by a character's width in unusual fonts.
+- At most 5000 matches are counted; the counter then shows `5000+`.
+- The text typed into the bar stays when another file is opened in the same viewer (a file from an archive, a
+  language change) and is searched there.
+- Images, audio and video have nothing to search: the button is hidden and Ctrl/Cmd+F is left to the browser.
+
+The highlight colours are the CSS variables `--fv-hit-bg` and `--fv-hit-current-bg` on the container.
+Highlighting is not printed.
 
 ### Printing
 
@@ -162,7 +195,8 @@ Error messages are in English and meant for developers; what the user sees comes
 
 `Labels` is the interface with every UI string. `LABELS_EN`, `LABELS_RU` and `LABELS_KK` (Kazakh) are complete
 sets; `resolveLabels(tag?)` picks one of them for a BCP 47 tag. Kazakh is `kk`; the country code written as a
-language (`kz`, `kz-KZ`) is accepted and read as `kk` — `normalizeLanguageTag(tag)` does that conversion. Two strings contain placeholders:
+language (`kz`, `kz-KZ`) is accepted and read as `kk` — `normalizeLanguageTag(tag)` does that conversion.
+The search bar uses `search`, `searchPrevious`, `searchNext`, `searchClose` and `searchNoResults`. Two strings contain placeholders:
 `shownByContent` (`{format}`) and `mediaCodecUnsupported` (`{codec}`).
 
 ## Format helpers

@@ -17,6 +17,8 @@ export interface TableSource {
   readonly meta: TableMeta;
   selectSheet(index: number): Promise<TableMeta>;
   getRows(start: number, end: number): Promise<RowBlock>;
+  /** Cells of the active sheet that contain the folded text: a flat list of row and column pairs. */
+  find(needle: string, limit: number): Promise<number[]>;
   dispose(): void;
 }
 
@@ -60,8 +62,9 @@ export function openCsv(bytes: Uint8Array, options: WorkbookOptions): Workbook {
 export type TableRequest =
   | { id: number; type: 'open'; format: TableFormat; blob: Blob; options: WorkbookOptions }
   | { id: number; type: 'sheet'; index: number }
-  | { id: number; type: 'rows'; start: number; end: number };
+  | { id: number; type: 'rows'; start: number; end: number }
+  | { id: number; type: 'find'; needle: string; limit: number };
 
 export type TableResponse =
-  | { id: number; ok: true; sheets?: string[]; meta?: TableMeta; block?: RowBlock }
+  | { id: number; ok: true; sheets?: string[]; meta?: TableMeta; block?: RowBlock; hits?: number[] }
   | { id: number; ok: false; error: string; errorName?: string };

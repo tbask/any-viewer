@@ -6,7 +6,7 @@ in `dist/standalone/`:
 | File | |
 | --- | --- |
 | `viewer.html` | A ready host page: creates the viewer, accepts commands, reports events |
-| `any-viewer.global.js` | The whole library as one classic script (global `AnyViewer`), about 2.6 MB / 880 kB gzipped |
+| `any-viewer.global.js` | The whole library as one classic script (global `AnyViewer`), about 2.7 MB / 910 kB gzipped |
 | `../pdfjs/` | Optional [PDF.js assets](./getting-started.md#pdfjs-assets) |
 
 > **Not tested on devices.** The host page is verified in desktop Chrome, both over HTTP and from `file://`.
@@ -29,11 +29,14 @@ in `dist/standalone/`:
 | `lang` | `en`, `ru` or `kk`: pins the interface language; default is the WebView language |
 | `locale` | BCP 47 tag for the interface and for numbers and dates, e.g. `kk-KZ`. Can be changed later with `AnyViewerHost.setLocale(tag)` or the message `{ "type": "locale", "locale": "ru-RU" }` (only when `lang` is not set) |
 | `download=1`, `print=1` | Show the download and print buttons. Both are off by default and rarely work inside a mobile WebView |
+| `search=0` | Remove the search button and the Ctrl/Cmd+F shortcut. Search is on by default |
 | `toolbar=0` | Hide the toolbar |
 | `copy=1` | Allow text selection and copying |
 | `pdfAssets` | URL of the `pdfjs/` folder; default `../pdfjs/` relative to the page |
 
-`AnyViewerHost` also has `close()`, `zoomIn()`, `zoomOut()`, `zoomReset()` and `viewer` (the [`Viewer`](./api.md#viewer)).
+`AnyViewerHost` also has `close()`, `zoomIn()`, `zoomOut()`, `zoomReset()`, `openSearch(query?)`, `closeSearch()`
+and `viewer` (the [`Viewer`](./api.md#viewer)). The search bar can also be opened from the application with the message
+`{ "type": "search", "query": "text" }` (the query is optional) and closed with `{ "type": "closeSearch" }`.
 
 ### Events
 

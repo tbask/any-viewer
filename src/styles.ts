@@ -20,6 +20,8 @@ export const STYLES = /* css */ `
   --_notice-bg: var(--fv-notice-bg, #fff7e0);
   --_notice-text: var(--fv-notice-text, #6b4e00);
   --_head-bg: var(--fv-head-bg, #f6f7f9);
+  --_hit: var(--fv-hit-bg, #ffeb3b);
+  --_hit-current: var(--fv-hit-current-bg, #ff9632);
   --_font: var(--fv-font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   --_mono: var(--fv-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace);
 }
@@ -59,7 +61,7 @@ export const STYLES = /* css */ `
   background: var(--_bar-bg);
   border-bottom: 1px solid var(--_border);
 }
-.fv-bar[hidden], .fv-notice[hidden], .fv-overlay[hidden], .fv-zoom[hidden], .fv-pages[hidden], .fv-grid-detail[hidden] { display: none; }
+.fv-bar[hidden], .fv-find[hidden], .fv-notice[hidden], .fv-overlay[hidden], .fv-zoom[hidden], .fv-pages[hidden], .fv-grid-detail[hidden] { display: none; }
 .fv-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -91,6 +93,42 @@ export const STYLES = /* css */ `
 .fv-actions { flex: none; display: flex; align-items: center; gap: 2px; }
 .fv-btn:hover { background: color-mix(in srgb, var(--_text) 9%, transparent); }
 .fv-btn:active { background: color-mix(in srgb, var(--_text) 16%, transparent); }
+.fv-btn:disabled { opacity: 0.38; cursor: default; }
+.fv-btn:disabled:hover { background: transparent; }
+.fv-btn[aria-pressed="true"] { background: color-mix(in srgb, var(--_text) 13%, transparent); }
+.fv-find {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 8px 4px 12px;
+  background: var(--_bar-bg);
+  border-bottom: 1px solid var(--_border);
+}
+.fv-find-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 360px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--_border);
+  border-radius: 8px;
+  background: var(--_surface);
+  color: var(--_text);
+  font: inherit;
+  /* 16px: iOS zooms the page when a smaller field gets the focus */
+  font-size: 16px;
+}
+.fv-find-input:focus-visible { outline: 2px solid var(--_accent); outline-offset: -1px; }
+.fv-find-none .fv-find-input { border-color: #c62828; }
+.fv-find-count { flex: none; min-width: 58px; padding: 0 8px; color: var(--_muted); font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.fv-find-close { margin-left: auto; }
+/* Search matches: yellow, the current one orange. The text turns dark so that it stays readable on any theme. */
+mark.fv-hit { background: var(--_hit); color: #1f2328; border-radius: 2px; -webkit-text-fill-color: #1f2328; }
+mark.fv-hit-current { background: var(--_hit-current); box-shadow: 0 0 0 1px var(--_hit-current); }
+.fv-grid-cell.fv-hit-cell { background: var(--_hit) !important; color: #1f2328 !important; }
+.fv-grid-cell.fv-hit-cell.fv-hit-current { background: var(--_hit-current) !important; outline: 2px solid #1f2328; outline-offset: -2px; z-index: 1; }
 .fv-btn:focus-visible, .fv-text:focus-visible, .fv-grid:focus-visible, .fv-pdf:focus-visible { outline: 2px solid var(--_accent); outline-offset: -2px; }
 .fv-notice {
   flex: none;
@@ -441,5 +479,8 @@ audio.fv-media-player { width: min(560px, 100%); }
   overflow: hidden;
 }
 .fv-pdf-canvas { display: block; -webkit-touch-callout: none; }
+.fv-pdf-hits { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; pointer-events: none; }
+.fv-pdf-hit { position: absolute; background: var(--_hit); opacity: 0.45; border-radius: 1px; mix-blend-mode: multiply; }
+.fv-pdf-hit-current { background: var(--_hit-current); opacity: 0.6; }
 .fv-pdf-page-error { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9aa1ab; font-size: 28px; }
 `;

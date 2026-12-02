@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/). While the version is 0.x, minor releases may contain breaking changes.
 
+## [0.12.0] - 2026-12-02
+
+### Added
+
+- Search inside the opened file. A toolbar button and Ctrl/Cmd+F open a bar with a field, a match counter and
+  "previous / next" (Enter, Shift+Enter, F3, Escape); every match is highlighted in yellow and the current one in
+  orange. It works in documents, presentations, text, archive lists, spreadsheets (cells of the active sheet)
+  and PDF (the text of every page). The search ignores case and wraps around; at most 5000 matches are counted.
+- Option `search` (default `true`), methods `viewer.openSearch(query?)` and `viewer.closeSearch()`, the same
+  two methods on the Angular component and the React `ref`, the labels `search`, `searchPrevious`, `searchNext`,
+  `searchClose`, `searchNoResults`, and the CSS variables `--fv-hit-bg` and `--fv-hit-current-bg`. The WebView
+  host page takes `search=0` and the messages `search` and `closeSearch`.
+- `any-viewer-react`: the React component as a package of its own. It re-exports `any-viewer/react`, which
+  stays where it was.
+
+### Changed
+
+- Ctrl/Cmd+F with the focus inside the viewer now opens the viewer's search instead of the browser's, when the
+  opened file has text to search. `search: false` restores the previous behaviour.
+- A custom `labels` object typed as `Labels` (a full set for another language) needs the five new search strings.
+
 ## [0.11.0] - 2026-11-25
 
 ### Removed

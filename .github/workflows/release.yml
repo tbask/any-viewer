@@ -1,10 +1,10 @@
-# Publishes both packages to npm when a tag vX.Y.Z is pushed.
+# Publishes the packages (any-viewer, any-viewer-angular, any-viewer-react) to npm when a tag vX.Y.Z is pushed.
 #
 # One-time setup, either of:
 #   a) Trusted publishing (no secret, recommended): on npmjs.com open each package → Settings → Trusted Publisher,
 #      choose GitHub Actions and enter this repository and the workflow file name `release.yml`.
 #      The first version of each package has to be published manually (`npm publish`) before this can be set.
-#   b) Token: create a granular npm access token limited to these two packages and save it as the
+#   b) Token: create a granular npm access token limited to these packages and save it as the
 #      repository secret NPM_TOKEN.
 name: Release
 
@@ -39,6 +39,7 @@ jobs:
         run: |
           test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
           test "v$(node -p "require('./packages/angular/package.json').version")" = "$GITHUB_REF_NAME"
+          test "v$(node -p "require('./packages/react/package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run check
@@ -51,5 +52,9 @@ jobs:
         working-directory: packages/angular
       - run: npm publish --provenance --access public
         working-directory: packages/angular/dist
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish --provenance --access public
+        working-directory: packages/react
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

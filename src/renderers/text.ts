@@ -4,6 +4,7 @@
  * so even a file of several megabytes scrolls smoothly.
  */
 import { decodeText } from '../core/encoding';
+import { createDomSearch } from './find';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
 
 const LINES_PER_CHUNK = 300;
@@ -86,6 +87,7 @@ export async function createTextRenderer(ctx: RenderContext): Promise<RendererHa
   };
 
   return {
+    search: createDomSearch(view, view),
     zoomIn: () => setZoom(zoom * 1.15),
     zoomBy: (factor) => setZoom(zoom * factor),
     zoomOut: () => setZoom(zoom / 1.15),

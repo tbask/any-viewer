@@ -85,6 +85,13 @@ export interface Labels {
   download: string;
   /** Toolbar button that prints the opened file (option `print`). */
   print: string;
+  /** Toolbar button that opens the search bar, and the placeholder of its field. */
+  search: string;
+  searchPrevious: string;
+  searchNext: string;
+  searchClose: string;
+  /** Shown in the search bar when nothing matches. */
+  searchNoResults: string;
 }
 
 export interface PdfOptions {
@@ -151,6 +158,12 @@ export interface ViewerOptions {
    * are printed as they are rendered. Audio and video cannot be printed. Default: false.
    */
   print?: boolean;
+  /**
+   * Search inside the opened file: a toolbar button and Ctrl/Cmd+F while the focus is in the viewer open a bar
+   * with a field, a match counter and "previous / next"; matches are highlighted. Default: true.
+   * `false` removes the button and leaves Ctrl/Cmd+F to the browser; `openSearch()` still works.
+   */
+  search?: boolean;
   /** Encoding for text that is neither UTF-8 nor UTF-16. Default: windows-1251. */
   fallbackEncoding?: string;
   /**
@@ -267,6 +280,13 @@ export interface Viewer {
   download(): Promise<void>;
   /** Prints the opened file, as the "Print" button does. Works whether or not the button is shown. */
   print(): Promise<void>;
+  /**
+   * Opens the search bar, as the toolbar button and Ctrl/Cmd+F do; with `query` it also searches for that text.
+   * Does nothing while the opened file has no text to search (images, audio, video).
+   */
+  openSearch(query?: string): void;
+  /** Closes the search bar and removes the highlighting. */
+  closeSearch(): void;
 }
 
 export const DEFAULT_LIMITS: ViewerLimits = {

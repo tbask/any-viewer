@@ -32,7 +32,7 @@ export interface AnyViewerProps extends OpenOptions {
 }
 
 /** What a `ref` on `<AnyViewer>` gives access to. */
-export type AnyViewerHandle = Pick<Viewer, 'zoomIn' | 'zoomOut' | 'zoomReset' | 'close' | 'download' | 'print'> & {
+export type AnyViewerHandle = Pick<Viewer, 'zoomIn' | 'zoomOut' | 'zoomReset' | 'close' | 'download' | 'print' | 'openSearch' | 'closeSearch'> & {
   /** The underlying viewer, or `null` before mount and after unmount. */
   readonly viewer: Viewer | null;
 };
@@ -99,6 +99,8 @@ function AnyViewerInner(props: AnyViewerProps, ref: Ref<AnyViewerHandle>): React
       close: () => viewer.current?.close(),
       download: () => viewer.current?.download() ?? Promise.resolve(),
       print: () => viewer.current?.print() ?? Promise.resolve(),
+      openSearch: (query) => viewer.current?.openSearch(query),
+      closeSearch: () => viewer.current?.closeSearch(),
     }),
     [],
   );

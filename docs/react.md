@@ -1,15 +1,19 @@
 # React
 
-The binding ships inside the main package at `any-viewer/react` and works with React 16.8 and newer
-(verified with React 18 in strict mode). React is an optional peer dependency.
+`any-viewer-react` is the React package: one component, `<AnyViewer>`, for React 16.8 and newer
+(verified with React 18 in strict mode).
 
 ```bash
-npm install any-viewer
+npm install any-viewer-react any-viewer
 ```
+
+The component itself lives in the main package and is also available as `any-viewer/react`; `any-viewer-react`
+re-exports it, so both imports give the same component. Use whichever you prefer — with `any-viewer/react`
+only `any-viewer` has to be installed.
 
 ```tsx
 import { useRef, useState } from 'react';
-import { AnyViewer, type AnyViewerHandle } from 'any-viewer/react';
+import { AnyViewer, type AnyViewerHandle } from 'any-viewer-react';
 
 export function Preview() {
   const [file, setFile] = useState<File | null>(null);
@@ -45,7 +49,11 @@ export function Preview() {
 | `onError` | `(error: ViewerError) => void` | A file could not be opened |
 | `className`, `style` | | Applied to the host `div`. Default style: `height: 100%` |
 
-The `ref` exposes `zoomIn()`, `zoomOut()`, `zoomReset()`, `close()`, `download()`, `print()` and `viewer` (the underlying [`Viewer`](./api.md#viewer)).
+The `ref` exposes `zoomIn()`, `zoomOut()`, `zoomReset()`, `close()`, `download()`, `print()`, `openSearch(query?)`,
+`closeSearch()` and `viewer` (the underlying [`Viewer`](./api.md#viewer)).
+
+[Search inside the file](./api.md#search) is on by default (toolbar button and Ctrl/Cmd+F);
+`options={{ search: false }}` removes it.
 
 ## Notes
 

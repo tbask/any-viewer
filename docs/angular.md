@@ -77,7 +77,7 @@ export class PreviewModule {}
 | `failed` | `ViewerError` | A file could not be opened |
 
 Methods available through a template reference or `@ViewChild`: `zoomIn()`, `zoomOut()`, `zoomReset()`, `close()`,
-`download()`, `print()`,
+`download()`, `print()`, `openSearch(query?)`, `closeSearch()`,
 and the `instance` getter with the underlying [`Viewer`](./api.md#viewer) (`null` until it has been created).
 
 ```html
@@ -101,6 +101,12 @@ new number and date formats — from the data already loaded, without another re
 `loaded` event. Scroll position and zoom are reset. `kz-KZ` is accepted and read as `kk-KZ`.
 
 For any other language pass your own strings through `options.labels`.
+
+## Search
+
+[Search inside the file](./api.md#search) is on by default: a toolbar button and Ctrl/Cmd+F open a bar with a
+match counter, and matches are highlighted. `[options]="{ search: false }"` removes it; `openSearch(query?)` and
+`closeSearch()` drive it from your own controls.
 
 ## Download, print and copying
 

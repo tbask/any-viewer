@@ -11,10 +11,12 @@ no third-party services. The file never leaves the device.
   archives (ZIP, 7z, tar; RAR as a file list), e-mail, e-books, audio and video. [Full list →](./docs/formats.md)
 - **Client-side only**: the parsers are the project's own TypeScript with no runtime dependencies. The only
   bundled third-party component is PDF.js, for PDF.
-- **Light on the client**: the core is about 12 kB gzipped; the code for each format is loaded on first use.
+- **Light on the client**: the core is about 26 kB gzipped; the code for each format is loaded on first use.
   Parsing runs in Web Workers, tables and PDF pages are virtualized.
 - **Framework-agnostic**: plain DOM API, plus ready bindings for [Angular 17+](./docs/angular.md),
-  [React](./docs/react.md) and a host page for [Flutter and other WebViews](./docs/flutter.md).
+  [React](./docs/react.md) (`any-viewer-react`) and a host page for [Flutter and other WebViews](./docs/flutter.md).
+- **Search inside the file**: Ctrl/Cmd+F or the toolbar button, matches highlighted in yellow, a counter and
+  previous / next — in documents, spreadsheets, presentations, PDF, text and archive lists.
 - **View only by default**: no download or print button unless you switch them on; context menu, drag-out,
   text selection and copying are off.
   This is a UI convenience, [not copy protection](./docs/security.md#no-download-button-is-not-copy-protection).
@@ -76,7 +78,7 @@ export class PreviewComponent {
 ### React
 
 ```tsx
-import { AnyViewer } from 'any-viewer/react';
+import { AnyViewer } from 'any-viewer-react'; // or 'any-viewer/react' from the main package
 
 export function Preview({ file }: { file: File }) {
   return (
@@ -105,7 +107,7 @@ Load the page into a WebView and pass a URL or the file bytes. [WebView guide �
 </script>
 ```
 
-The single-file build is about 2.6 MB (880 kB gzipped) because everything, PDF.js included, is inlined.
+The single-file build is about 2.7 MB (910 kB gzipped) because everything, PDF.js included, is inlined.
 Prefer the npm package with a bundler: it loads only the code a given file needs.
 
 ## Options
@@ -129,6 +131,7 @@ viewer.setLocale('ru-RU'); // switches the interface and number formats at run t
 | `download` | `false` | Toolbar button that saves the file |
 | `print` | `false` | Toolbar button that prints the file |
 | `allowCopy` | `false` | Text selection and copying. Off: no selection, Ctrl/Cmd+C, X, A are blocked |
+| `search` | `true` | Search inside the file: toolbar button and Ctrl/Cmd+F, matches highlighted. `false` removes it |
 | `suppressSaveUi` | `true` | Turns off the context menu and dragging content out |
 | `links` | `'new-tab'` | Links inside files: `'new-tab'` or `'none'`; `onLinkClick` hands them to the application |
 | `toolbar` | `true` | Top bar with the file name, pages and zoom |
@@ -170,7 +173,7 @@ Details, limits and what is not rendered: [docs/formats.md](./docs/formats.md).
 | [API reference](./docs/api.md) | `createViewer`, options, limits, errors, labels |
 | [Formats](./docs/formats.md) | What is rendered for every format and what is not |
 | [Angular](./docs/angular.md) | `any-viewer-angular` for Angular 17+ |
-| [React](./docs/react.md) | `any-viewer/react` |
+| [React](./docs/react.md) | `any-viewer-react`, or `any-viewer/react` from the main package |
 | [Flutter and WebViews](./docs/flutter.md) | Host page, message bridge, Dart example |
 | [Security and privacy](./docs/security.md) | CSP, untrusted files, copy protection caveats |
 | [Verification status](./docs/verification.md) | What has been tested and what has not |

@@ -5,6 +5,7 @@
 import TableWorker from '../workers/table.worker?worker&inline';
 import type { RowBlock, TableFormat, TableMeta, TableRequest, TableResponse, TableSource, WorkbookOptions } from './table-source';
 import type { SheetModel, Workbook } from './workbook';
+import { findCells } from './search';
 
 type DistributiveOmit<T, K extends keyof never> = T extends unknown ? Omit<T, K> : never;
 
@@ -64,6 +65,10 @@ class WorkerTableSource implements TableSource {
     return (await this.call({ type: 'rows', start, end })).block ?? { rows: [] };
   }
 
+  async find(needle: string, limit: number): Promise<number[]> {
+    return (await this.call({ type: 'find', needle, limit })).hits ?? [];
+  }
+
   dispose(): void {
     this.disposed = true;
     this.worker.terminate();
@@ -87,6 +92,10 @@ class LocalTableSource implements TableSource {
   }
   getRows(start: number, end: number): Promise<RowBlock> {
     return Promise.resolve(this.sheet.getRows(start, end));
+  }
+  find(needle: string, limit: number): Promise<number[]> {
+    const sheet = this.sheet;
+    return Promise.resolve(findCells((start, end) => sheet.getRows(start, end), sheet.meta.rowCount, needle, limit));
   }
   dispose(): void {}
 }

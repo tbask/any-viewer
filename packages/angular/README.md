@@ -54,6 +54,7 @@ The viewer is view only by default: no download, no printing, no copying. Open u
 | `download` | `false` | Toolbar button that saves the file |
 | `print` | `false` | Toolbar button that prints the file |
 | `allowCopy` | `false` | Text selection and copying |
+| `search` | `true` | Search inside the file: toolbar button and Ctrl/Cmd+F, matches highlighted |
 | `suppressSaveUi` | `true` | No context menu, no dragging content out |
 | `links` | `'new-tab'` | Links inside files: `'new-tab'` or `'none'` |
 | `toolbar` | `true` | Top bar with the file name, pages and zoom |

@@ -1,0 +1,51 @@
+{
+  "name": "any-viewer-react",
+  "version": "0.12.0",
+  "description": "React component for any-viewer, the client-side file viewer (PDF, Word, Excel, PowerPoint, images, archives and more).",
+  "keywords": [
+    "react",
+    "file-viewer",
+    "document-viewer",
+    "any-viewer",
+    "pdf",
+    "docx",
+    "xlsx",
+    "pptx",
+    "preview"
+  ],
+  "license": "MIT",
+  "author": "tbask",
+  "homepage": "https://github.com/tbask/any-viewer/tree/main/packages/react#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tbask/any-viewer.git",
+    "directory": "packages/react"
+  },
+  "bugs": {
+    "url": "https://github.com/tbask/any-viewer/issues"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js",
+      "default": "./index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "any-viewer": "^0.12.0",
+    "react": ">=16.8.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -7,6 +7,7 @@ import { DocParseError, loadSlidesModel } from '../core/doc-client';
 import type { SlidesModel } from '../core/slidemodel';
 import type { SlidesFormat } from '../formats/documents';
 import { ViewerError } from '../types';
+import { createDomSearch } from './find';
 import { createShapeRenderer } from './shapes';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
 
@@ -120,6 +121,7 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
   };
 
   return {
+    search: createDomSearch(list, scroller),
     zoomIn: () => setZoom(zoom * 1.25),
     zoomBy: (factor) => setZoom(zoom * factor),
     zoomOut: () => setZoom(zoom * 0.8),

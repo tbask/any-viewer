@@ -4,15 +4,17 @@ An honest account of what has been checked and how. If a claim is not on this pa
 
 ## Automated
 
-- **Unit tests** (`npm test`, about 285): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
+- **Unit tests** (`npm test`, about 295): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
   formula evaluator) and every parser on the reference files in `test/fixtures` — the same document in each
   format of a family, with results compared across formats. Separately: graphics on files made by Microsoft Office
   (charts, shapes, SmartArt, equations, watermark, conditional formatting, comments, binary ppt), passwords for
   xls/ppt/doc, metafiles, sheet objects in xls and ods, OpenDocument graphics, extraction from archives
-  (7z, zip with different methods), rar file lists, sparklines.
+  (7z, zip with different methods), rar file lists, sparklines, text matching of the search.
 - **End-to-end checks in Chrome** (desktop and phone emulation): opening every format, switching sheets, errors,
   truncated and protected files, cancelling an open, a 300,000-row table, a 60-page PDF, ranged PDF loading,
-  files inside archives, media playback, copy blocking.
+  files inside archives, media playback, copy blocking. Search (desktop Chrome): docx, doc, rtf, odt, pptx, ppt,
+  xlsx, xls, ods, csv with 300,000 rows, txt, PDF and an archive list — highlighting, the counter, previous / next,
+  the keyboard, switching sheets and the language while searching.
 - **Bindings**: the Angular package in applications on Angular 17.3 and 22 (the build made with Angular 17.3;
   the current build, made with Angular 22.3, was linked with the Angular 17.3 linker and its typings were checked
   with TypeScript 5.4), the React binding with React 18 in
@@ -59,6 +61,8 @@ status of every finding is in [review-0.7.0.md](./review-0.7.0.md).
 - **RAR**: only the file list is read (versions 3–5, including solid archives, sub-folders and encrypted headers),
   plus files stored without compression. Compressed files are not extracted. Names in the packed Unicode form of
   rar 3–4 were checked on an archive made on Unix and on a hand-built header with a DOS code page name.
+- **Search** was checked in desktop Chrome only. PDF highlight boxes were checked on one generated PDF with a
+  standard font; rotated text, vertical writing and right-to-left text in PDF were not.
 - **Metafiles** were compared with LibreOffice renders on three files; no EMF+ files or old WMF clip art.
 - **xls charts** take values from sheet cells; a chart referring to another workbook or to named ranges stays empty.
 - **Formula-based conditional formatting in xls** was verified on a LibreOffice-saved file, not an Excel one.

@@ -17,7 +17,7 @@ npm install any-viewer
 | You use | Install | Guide |
 | --- | --- | --- |
 | Angular 17 or newer | `any-viewer` + `any-viewer-angular` | [angular.md](./angular.md) |
-| React 16.8 or newer | `any-viewer` (binding is at `any-viewer/react`) | [react.md](./react.md) |
+| React 16.8 or newer | `any-viewer` + `any-viewer-react` (or only `any-viewer`, importing from `any-viewer/react`) | [react.md](./react.md) |
 | Flutter, React Native, native WebView | `any-viewer` (host page in `dist/standalone/`) | [flutter.md](./flutter.md) |
 | Vue, Svelte, plain TypeScript | `any-viewer` | this page |
 
@@ -154,6 +154,12 @@ createViewer(container, { download: true, print: true });
 They suit desktop browsers; in a mobile WebView leave them off. `viewer.download()` and `viewer.print()` do the
 same from your own controls. See [what is printed](./api.md#printing).
 
+## Search
+
+Search inside the opened file is on by default: a toolbar button and Ctrl/Cmd+F open a bar with a match counter,
+and matches are highlighted. `search: false` removes it; `viewer.openSearch(query?)` and `viewer.closeSearch()`
+drive it from your own controls. See [how each format is searched](./api.md#search).
+
 ## Theming
 
 Colours are CSS custom properties set on the container:
@@ -168,6 +174,8 @@ Colours are CSS custom properties set on the container:
   --fv-accent: #2563eb;
   --fv-bar-bg: #ffffff;   /* toolbar */
   --fv-head-bg: #f9fafb;  /* table headers */
+  --fv-hit-bg: #ffeb3b;          /* search matches */
+  --fv-hit-current-bg: #ff9632;  /* the current match */
   --fv-font: system-ui, sans-serif;
   --fv-mono: ui-monospace, monospace;
 }

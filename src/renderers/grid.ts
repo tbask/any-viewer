@@ -6,8 +6,9 @@
 import type { CellStyle, Merge, TableMeta, TableSource } from '../core/table-source';
 import type { SheetObject } from '../core/workbook';
 import { fontFamilyCss } from '../core/docmodel';
+import { foldText, MAX_MATCHES } from '../core/search';
 import { renderChart } from './chart';
-import { clamp, el, type RenderContext, type RendererHandle } from './types';
+import { clamp, el, type RenderContext, type RendererHandle, type RendererSearch } from './types';
 
 const BLOCK = 200; // rows per request to the source
 const MAX_BLOCKS = 12; // blocks in the cache
@@ -198,6 +199,12 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
   let frame = 0;
   let lastKey = '';
   let selected: { row: number; col: number } | null = null;
+  // Search: the cells found on the active sheet as row and column pairs, and the same cells as a set of keys.
+  let hitList: number[] = [];
+  let hitKeys = new Set<number>();
+  let currentHit = -1;
+  let searchTicket = 0;
+  const cellKey = (row: number, col: number) => row * 16384 + col;
 
   const cache = new Map<number, Block>();
   const loading = new Set<number>();
@@ -339,6 +346,10 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     if (meta.notes?.[`${row}:${col}`]) cell.classList.add('fv-noted');
     applyStyle(cell, style);
     if (selected && selected.row === row && selected.col === col) cell.classList.add('fv-selected');
+    if (hitKeys.size && hitKeys.has(cellKey(row, col))) {
+      cell.classList.add('fv-hit-cell');
+      if (currentHit >= 0 && hitList[currentHit * 2] === row && hitList[currentHit * 2 + 1] === col) cell.classList.add('fv-hit-current');
+    }
     cell.dataset.r = String(row);
     cell.dataset.c = String(col);
     return cell;
@@ -556,6 +567,11 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     cache.clear();
     loading.clear();
     selected = null;
+    // What was found belongs to the previous sheet.
+    searchTicket++;
+    hitList = [];
+    hitKeys = new Set();
+    currentHit = -1;
     detail.hidden = true;
     zoom = clamp(zoom, 0.6, maxZoom());
     layout();
@@ -564,6 +580,7 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     rowsLayer.replaceChildren();
     mergeLayer.replaceChildren();
     render();
+    ctx.searchChanged?.();
   };
 
   scroller.addEventListener('scroll', schedule, { passive: true });
@@ -632,11 +649,56 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
     return box;
   };
 
+  /** Search over the cells of the active sheet: the text as it is shown, not the formulas. */
+  const search: RendererSearch = {
+    async find(query) {
+      const ticket = ++searchTicket;
+      const needle = foldText(query);
+      let found: number[] = [];
+      if (needle) {
+        try {
+          found = await source.find(needle, MAX_MATCHES);
+        } catch {
+          /* the source is closed: nothing is found */
+        }
+      }
+      if (destroyed || ticket !== searchTicket) return { total: 0, start: -1 };
+      hitList = found;
+      hitKeys = new Set();
+      for (let i = 0; i < found.length; i += 2) hitKeys.add(cellKey(found[i], found[i + 1]));
+      currentHit = -1;
+      lastKey = '';
+      schedule();
+      const total = found.length / 2;
+      // Start from the first cell found at or below the top visible row.
+      const topRow = rowAt(scroller.scrollTop);
+      let start = 0;
+      while (start < total && found[start * 2] < topRow) start++;
+      return { total, start: total ? (start < total ? start : 0) : -1, capped: total >= MAX_MATCHES };
+    },
+    select(index) {
+      if (index < 0 || index * 2 >= hitList.length) return;
+      currentHit = index;
+      const row = hitList[index * 2];
+      const col = hitList[index * 2 + 1];
+      const y = rowTop(row);
+      const h = rowHeightAt(row);
+      const viewH = scroller.clientHeight - headH;
+      if (y < scroller.scrollTop || y + h > scroller.scrollTop + viewH) scroller.scrollTop = Math.max(0, y - (viewH - h) / 2);
+      const x = colX[col];
+      const w = colX[col + 1] - x;
+      if (x < scroller.scrollLeft + numW || x + w > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = Math.max(0, x - numW - (scroller.clientWidth - numW - w) / 2);
+      lastKey = '';
+      schedule();
+    },
+  };
+
   renderTabs();
   layout();
   render();
 
   return {
+    search,
     printContent,
     zoomIn: () => setZoom(zoom * 1.15),
     zoomBy: (factor) => setZoom(zoom * factor),

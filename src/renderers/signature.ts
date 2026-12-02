@@ -4,6 +4,7 @@
  */
 import { parseCms, type CmsInfo } from '../core/cms';
 import { ViewerError } from '../types';
+import { createDomSearch } from './find';
 import { el, type RenderContext, type RendererHandle } from './types';
 
 export async function createSignatureRenderer(ctx: RenderContext): Promise<RendererHandle> {
@@ -39,5 +40,5 @@ export async function createSignatureRenderer(ctx: RenderContext): Promise<Rende
   addCard([[labels.signedAt, info.signingTime]]);
   wrap.appendChild(el('p', 'fv-signature-note', labels.signatureNotVerified));
   ctx.host.appendChild(wrap);
-  return { destroy: () => wrap.remove() };
+  return { search: createDomSearch(wrap, wrap), destroy: () => wrap.remove() };
 }

@@ -7,6 +7,7 @@
 import { gunzip, gzipOriginalName, listTar, type ArchiveEntry } from '../core/tar';
 import { ZipReader } from '../core/zip';
 import { ViewerError } from '../types';
+import { createDomSearch } from './find';
 import { el, type RenderContext, type RendererHandle } from './types';
 
 const MAX_ROWS = 5000;
@@ -98,5 +99,5 @@ export async function createArchiveRenderer(ctx: RenderContext): Promise<Rendere
     if (entries.length > MAX_ROWS) ctx.setNotice(ctx.labels.truncatedRows);
   }
   ctx.host.appendChild(wrap);
-  return { destroy: () => wrap.remove() };
+  return { search: createDomSearch(wrap, wrap), destroy: () => wrap.remove() };
 }

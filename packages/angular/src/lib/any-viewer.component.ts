@@ -137,6 +137,16 @@ export class AnyViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
     return this.viewer?.print() ?? Promise.resolve();
   }
 
+  /** Opens the search bar; with `query` it also searches the opened file for that text. */
+  openSearch(query?: string): void {
+    this.viewer?.openSearch(query);
+  }
+
+  /** Closes the search bar and removes the highlighting. */
+  closeSearch(): void {
+    this.viewer?.closeSearch();
+  }
+
   /** Closes the current file and frees its resources; the component stays usable. */
   close(): void {
     this.viewer?.close();

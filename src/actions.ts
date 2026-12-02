@@ -49,6 +49,7 @@ html, body { margin: 0; padding: 0; background: #ffffff; color: #1f2328; font: 1
 .fv-print .fv-slide-frame { box-shadow: none; margin: 0 auto; break-inside: avoid; break-after: page; }
 .fv-print .fv-slide-frame:last-child { break-after: auto; }
 .fv-print .fv-archive-table th { position: static; }
+.fv-print mark.fv-hit { background: none; color: inherit; -webkit-text-fill-color: currentColor; box-shadow: none; }
 .fv-print-image { display: block; max-width: 100%; max-height: 100vh; margin: 0 auto; }
 .fv-print-caption { margin: 0 0 8px; font-weight: 600; }
 .fv-print-table { border-collapse: collapse; font-size: 11px; line-height: 1.3; }
