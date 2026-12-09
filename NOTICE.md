@@ -39,6 +39,7 @@ read as their public descriptions define them:
 | 7z, LZMA, LZMA2, x86 BCJ filter | Format description and LZMA specification of the LZMA SDK by Igor Pavlov (public domain) |
 | BZip2 | bzip2/libbzip2 by Julian Seward — see below |
 | rar | File list only — see below |
+| drawio | mxGraph model and style reference (mxGraph and draw.io, Apache License 2.0) — see below |
 | docx, xlsx, pptx | ECMA-376 (Office Open XML) |
 | odt, ods, odp | OASIS OpenDocument |
 | doc, xls, ppt, msg, EMF, WMF, compound files, Office encryption | Microsoft Open Specifications ([MS-DOC], [MS-XLS], [MS-PPT], [MS-ODRAW], [MS-OXMSG], [MS-EMF], [MS-WMF], [MS-CFB], [MS-OFFCRYPTO]) |
@@ -93,6 +94,20 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Julian Seward, jseward@acm.org
 bzip2/libbzip2 version 1.1.0 of 6 September 2010
 ```
+
+### draw.io diagrams
+
+`.drawio` files are read as the mxGraph documentation describes them: an `<mxGraphModel>` of cells with
+geometries and style strings. mxGraph and draw.io are published by draw.io Ltd (formerly JGraph Ltd) under the
+Apache License 2.0; this project contains no code copied from them, and the reader in `src/formats/drawio.ts`
+is the project's own.
+
+The icon sets and stencil libraries of draw.io are **not** part of this package. They are distributed under
+separate terms that restrict their use in some products, so shapes that come from those libraries
+(`mxgraph.aws4.*`, `mxgraph.cisco.*` and the like) are drawn as a plain frame with their label.
+
+"draw.io" is a registered trademark of its owner. The name is used here only to say which file format is read;
+this project is not affiliated with or endorsed by draw.io.
 
 ### RAR
 
@@ -161,5 +176,6 @@ Versions 0.9.0 and 0.10.0 contained a RAR decompressor and were withdrawn.
   LibreOffice, with the author metadata replaced by a placeholder.
 - The other Office fixtures were generated with python-docx, openpyxl and python-pptx (MIT license);
   the presentation ones keep the metadata of the default python-pptx template.
+- `test/fixtures/ext/flow.drawio` was written for this project by `make-drawio.py`.
 - In `test/fixtures/ext`, the 7z archives were made with py7zr, the TIFF images and their reference pixels with
   Pillow, and the CMS signatures with OpenSSL.

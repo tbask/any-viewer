@@ -6,7 +6,7 @@ in `dist/standalone/`:
 | File | |
 | --- | --- |
 | `viewer.html` | A ready host page: creates the viewer, accepts commands, reports events |
-| `any-viewer.global.js` | The whole library as one classic script (global `AnyViewer`), about 2.7 MB / 910 kB gzipped |
+| `any-viewer.global.js` | The whole library as one classic script (global `AnyViewer`), about 2.8 MB / 925 kB gzipped |
 | `../pdfjs/` | Optional [PDF.js assets](./getting-started.md#pdfjs-assets) |
 
 > **Not tested on devices.** The host page is verified in desktop Chrome, both over HTTP and from `file://`.

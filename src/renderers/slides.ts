@@ -1,5 +1,5 @@
 /**
- * Renders presentations (pptx, odp, ppt) from the common model.
+ * Renders presentations (pptx, odp, ppt) and diagrams (drawio) from the common model.
  * Every slide is a canvas of the original size scaled as a whole to the screen width,
  * so the relative position of objects is kept on any device.
  */
@@ -9,6 +9,7 @@ import type { SlidesFormat } from '../formats/documents';
 import { ViewerError } from '../types';
 import { createDomSearch } from './find';
 import { createShapeRenderer } from './shapes';
+import { enableDragPan } from './pan';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
 
 export async function createSlidesRenderer(ctx: RenderContext): Promise<RendererHandle> {
@@ -40,14 +41,18 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
 
   const scroller = el('div', 'fv-slides');
   scroller.tabIndex = 0;
+  enableDragPan(scroller, ctx.options.allowCopy === true);
   const list = el('div', 'fv-slides-list');
   scroller.appendChild(list);
-  const frames: { frame: HTMLDivElement; stage: HTMLDivElement }[] = [];
+  const frames: { frame: HTMLDivElement; stage: HTMLDivElement; w: number; h: number; title?: string }[] = [];
   for (const slide of model.slides) {
     const frame = el('div', 'fv-slide-frame');
     const stage = el('div', 'fv-slide');
-    stage.style.width = `${model.width}px`;
-    stage.style.height = `${model.height}px`;
+    // The pages of a diagram have sizes of their own.
+    const w = slide.w ?? model.width;
+    const h = slide.h ?? model.height;
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
     if (slide.bg) stage.style.backgroundColor = slide.bg;
     if (slide.bgGradient) stage.style.backgroundImage = `linear-gradient(${slide.bgGradient.angle + 90}deg, ${slide.bgGradient.stops.map((s) => `${s.color} ${Math.round(s.at * 100)}%`).join(', ')})`;
     const bgUrl = imageUrl(slide.bgImg);
@@ -61,7 +66,7 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
     for (const shape of slide.shapes) stage.appendChild(renderShape(shape));
     frame.appendChild(stage);
     list.appendChild(frame);
-    frames.push({ frame, stage });
+    frames.push({ frame, stage, w, h, title: slide.title });
   }
   if (!frames.length) list.appendChild(el('div', 'fv-empty', ctx.labels.empty));
   ctx.host.appendChild(scroller);
@@ -70,14 +75,17 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
   let scale = 1;
   const layout = () => {
     const available = Math.max(120, scroller.clientWidth - 24);
-    scale = Math.min(available / model.width, 2) * zoom;
-    for (const { frame, stage } of frames) {
-      frame.style.width = `${Math.round(model.width * scale)}px`;
-      frame.style.height = `${Math.round(model.height * scale)}px`;
-      frame.style.containIntrinsicSize = `${Math.round(model.width * scale)}px ${Math.round(model.height * scale)}px`;
+    // A presentation is stretched to the width of the screen; a diagram is not enlarged beyond its own size.
+    scale = Math.min(available / model.width, ctx.format === 'drawio' ? 1 : 2) * zoom;
+    for (const { frame, stage, w, h } of frames) {
+      frame.style.width = `${Math.round(w * scale)}px`;
+      frame.style.height = `${Math.round(h * scale)}px`;
+      frame.style.containIntrinsicSize = `${Math.round(w * scale)}px ${Math.round(h * scale)}px`;
       stage.style.transform = `scale(${scale})`;
     }
   };
+  const unit = ctx.format === 'drawio' ? ctx.labels.page : ctx.labels.slide;
+  if (model.simplified) ctx.setNotice(ctx.labels.diagramSimplified);
   const updateInfo = () => {
     if (!frames.length) return;
     const middle = scroller.scrollTop + scroller.clientHeight / 2;
@@ -85,7 +93,8 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
     frames.forEach(({ frame }, i) => {
       if (frame.offsetTop <= middle) current = i + 1;
     });
-    ctx.setPageInfo(`${ctx.labels.slide} ${current} ${ctx.labels.of} ${frames.length}`);
+    const title = frames[current - 1]?.title;
+    ctx.setPageInfo(`${unit} ${current} ${ctx.labels.of} ${frames.length}${title ? ` · ${title}` : ''}`);
   };
   layout();
   updateInfo();

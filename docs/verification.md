@@ -4,7 +4,7 @@ An honest account of what has been checked and how. If a claim is not on this pa
 
 ## Automated
 
-- **Unit tests** (`npm test`, about 305): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
+- **Unit tests** (`npm test`, about 320): the core (ZIP, DEFLATE, BZip2, LZMA, XML, encodings, CSV, number formats,
   formula evaluator) and every parser on the reference files in `test/fixtures` — the same document in each
   format of a family, with results compared across formats. Separately: graphics on files made by Microsoft Office
   (charts, shapes, SmartArt, equations, watermark, conditional formatting, comments, binary ppt), passwords for
@@ -65,6 +65,10 @@ status of every finding is in [review-0.7.0.md](./review-0.7.0.md).
   that tries images, scripts, styles, `fetch`, beacons, forms, pop-ups and navigation reaches neither the network
   nor the page around the viewer. DNS prefetch and WebRTC were not examined. Safari, Firefox and WebViews were not tried.
 - **Number format colours** (`[Red]`) are applied in xlsx and xls; ods files keep the cell colour.
+- **draw.io diagrams** were compared by eye with what the reader is meant to draw, on a hand-made file and on
+  nine examples from the public `jgraph/drawio-diagrams` repository (flowchart, org chart, UML class and sequence
+  diagrams, BPMN, mind map, AWS architecture), in desktop Chrome. They were not compared side by side with draw.io
+  itself. Connector paths are an approximation; stencil-library shapes are frames by design.
 - **Search** was checked in desktop Chrome only. PDF highlight boxes were checked on one generated PDF with a
   standard font; rotated text, vertical writing and right-to-left text in PDF were not.
 - **Metafiles** were compared with LibreOffice renders on three files; no EMF+ files or old WMF clip art.

@@ -8,11 +8,12 @@ export type FileFormat =
   | 'eml' | 'mbox' | 'ics' | 'msg'
   | 'zip' | 'tar' | 'gz' | 'rar' | '7z' | 'epub'
   | 'audio' | 'video'
+  | 'drawio'
   | 'dwg' | 'p7s' | 'p7m'
   | 'unknown';
 
 /** Format family: decides which renderer shows the file. */
-export type FileKind = 'image' | 'text' | 'table' | 'pdf' | 'document' | 'slides' | 'archive' | 'media' | 'signature' | 'unknown';
+export type FileKind = 'image' | 'text' | 'table' | 'pdf' | 'document' | 'slides' | 'diagram' | 'archive' | 'media' | 'signature' | 'unknown';
 
 export type FileSource = string | URL | Blob | ArrayBuffer | Uint8Array;
 
@@ -92,6 +93,8 @@ export interface Labels {
   searchClose: string;
   /** Shown in the search bar when nothing matches. */
   searchNoResults: string;
+  /** Notice above a diagram some of whose shapes are drawn as plain frames. */
+  diagramSimplified: string;
   /** An HTML page that shows nothing without its scripts. */
   htmlScripted: string;
   /** Button that shows such a page in an isolated frame. */

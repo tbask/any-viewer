@@ -1,0 +1,57 @@
+<mxfile host="app.diagrams.net" agent="test fixture" version="24.7.17">
+  <diagram id="page-1" name="Flow">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" pageWidth="827" pageHeight="1169" background="#ffffff">
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="start" value="Start" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+      <mxGeometry x="160" y="40" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="check" value="Is the &lt;b&gt;request&lt;/b&gt;&lt;br&gt;valid?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+      <mxGeometry x="150" y="160" width="140" height="100" as="geometry"/>
+    </mxCell>
+    <mxCell id="work" value="Process the request" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1" vertex="1" parent="1">
+      <mxGeometry x="160" y="330" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="reject" value="Reject" style="shape=process;whiteSpace=wrap;html=1;fontColor=#ff0000;" vertex="1" parent="1">
+      <mxGeometry x="400" y="180" width="120" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="db" value="Storage" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;size=15;" vertex="1" parent="1">
+      <mxGeometry x="420" y="320" width="80" height="80" as="geometry"/>
+    </mxCell>
+    <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="start" target="check">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e2" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="check" target="work">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;strokeColor=#b85450;" edge="1" parent="1" source="check" target="reject">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e3label" value="no" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" vertex="1" connectable="0" parent="e3">
+      <mxGeometry x="-0.2" relative="1" as="geometry"><mxPoint as="offset"/></mxGeometry>
+    </mxCell>
+    <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=classic;endArrow=none;" edge="1" parent="1" source="work" target="db">
+      <mxGeometry relative="1" as="geometry"/>
+    </mxCell>
+    <mxCell id="e5" style="html=1;endArrow=block;" edge="1" parent="1" source="reject">
+      <mxGeometry relative="1" as="geometry">
+        <mxPoint x="620" y="210" as="targetPoint"/>
+        <Array as="points"><mxPoint x="570" y="150"/></Array>
+      </mxGeometry>
+    </mxCell>
+    <mxCell id="icon" value="Logo" style="shape=image;verticalLabelPosition=bottom;verticalAlign=top;imageAspect=0;image=data:image/png,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==;" vertex="1" parent="1">
+      <mxGeometry x="40" y="40" width="48" height="48" as="geometry"/>
+    </mxCell>
+    <mxCell id="aws" value="Queue" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.sqs;fillColor=#E7157B;strokeColor=#ffffff;fontColor=#232F3E;" vertex="1" parent="1">
+      <mxGeometry x="40" y="340" width="60" height="60" as="geometry"/>
+    </mxCell>
+    <mxCell id="hidden" value="Hidden layer text" style="rounded=0;" vertex="1" parent="layer2">
+      <mxGeometry x="600" y="600" width="120" height="40" as="geometry"/>
+    </mxCell>
+    <mxCell id="layer2" value="Off" parent="0" visible="0"/>
+  </root>
+</mxGraphModel>
+  </diagram>
+  <diagram id="page-2" name="Team">vZXBUoMwEIafJlcHgnJvqfXk6Ex1PAfYQjQQJkkL9endkFTL0FrUjgMH8m+62/3+LJAoqbo7xZryXuYgSHRLghmhgb2jRElpBtI+UHUJCIHPPCfRglCrU0KX0zaH/eagYQpq84vfN1IKl2LLxAac+ASscqI2O+FF3fJKsBpX87bkBlYNy2yoxY5RK02FLS9CfNSGKbPi7zYaYdX5mguRSCFVnyla39gLdV8YlIHuZDu9NO7lq6M7kBUYtcO1z3LtEAS74bLluSmdFMVeK4EXpa9EAy8y7YTiM/NJoKh7ppNwsxHrR8F4TWiMXELLyrQSNwhegx5ZoOSmzsGmCk64MIno3vOfQaVDqPEYakiPQI0vzfRZg3pIXyEzlhNL7aTZxC9IoEE4NMh65tRhfHPR0pgG/8HM1qRL6FjVCLjKpD/ne3/Sc1y8n0dNCc+PxkX8+dal/7JpmlkYPfBr2oikoxkZDQLU+Uwp2eIqE0xrnh3DDHkBZyFjXrlRGQzmE19gBZiJR+LABAWCGb4dVv3zye/1g++H3zf41HwA</diagram>
+</mxfile>

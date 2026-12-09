@@ -8,7 +8,7 @@ View files right in the browser or in a mobile WebView — no download, no serve
 no third-party services. The file never leaves the device.
 
 - **40+ formats**: PDF, Word, Excel, PowerPoint (modern and legacy binary), OpenDocument, RTF, CSV, images,
-  archives (ZIP, 7z, tar; RAR as a file list), e-mail, e-books, audio and video. [Full list →](./docs/formats.md)
+  archives (ZIP, 7z, tar; RAR as a file list), draw.io diagrams, e-mail, e-books, audio and video. [Full list →](./docs/formats.md)
 - **Client-side only**: the parsers are the project's own TypeScript with no runtime dependencies. The only
   bundled third-party component is PDF.js, for PDF.
 - **Light on the client**: the core is about 26 kB gzipped; the code for each format is loaded on first use.
@@ -107,7 +107,7 @@ Load the page into a WebView and pass a URL or the file bytes. [WebView guide �
 </script>
 ```
 
-The single-file build is about 2.7 MB (910 kB gzipped) because everything, PDF.js included, is inlined.
+The single-file build is about 2.8 MB (925 kB gzipped) because everything, PDF.js included, is inlined.
 Prefer the npm package with a bundler: it loads only the code a given file needs.
 
 ## Options
@@ -155,6 +155,7 @@ All options with details: [API reference](./docs/api.md#createviewercontainer-op
 | Documents | pdf, docx, doc, odt, rtf, epub, html, md, txt and other plain text |
 | Spreadsheets | xlsx, xls, ods, csv, tsv |
 | Presentations | pptx, ppt, odp |
+| Diagrams | drawio (draw.io / diagrams.net), also when saved as .xml |
 | Images | jpg, png, webp, gif, bmp, svg, tiff; heic where the browser supports it |
 | Archives | zip, 7z, tar, gz — with opening files from inside the archive; rar — the file list |
 | E-mail and calendar | eml, msg, mbox, ics |

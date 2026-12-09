@@ -8,6 +8,7 @@ import type { SheetObject } from '../core/workbook';
 import { fontFamilyCss } from '../core/docmodel';
 import { foldText, MAX_MATCHES } from '../core/search';
 import { renderChart } from './chart';
+import { enableDragPan } from './pan';
 import { clamp, el, type RenderContext, type RendererHandle, type RendererSearch } from './types';
 
 const BLOCK = 200; // rows per request to the source
@@ -153,6 +154,7 @@ export function createGrid(ctx: RenderContext, source: TableSource, options: { p
   if (options.paper) root.classList.add('fv-paper');
   const scroller = el('div', 'fv-grid');
   scroller.tabIndex = 0;
+  enableDragPan(scroller, ctx.options.allowCopy === true);
   const head = el('div', 'fv-grid-head');
   const body = el('div', 'fv-grid-body');
   const rowsLayer = el('div', 'fv-grid-rows');

@@ -80,7 +80,7 @@ PDFs with non-embedded fonts, CJK text or JPEG 2000 / JBIG2 images need the PDF.
 
 The component lives in the main package and is also available as `any-viewer/react`; this package re-exports it,
 so both imports give the same component. `any-viewer` is a peer dependency: install the matching version
-(`any-viewer-react` 0.13 works with `any-viewer` 0.13).
+(`any-viewer-react` 0.14 works with `any-viewer` 0.14).
 
 Next.js and other SSR frameworks: the component touches the DOM only in effects, so use it from a client
 component (`'use client'`). React Native has no DOM: use the

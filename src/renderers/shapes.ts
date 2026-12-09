@@ -443,7 +443,26 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
     let nearEnd: [number, number] = [x1, y1];
     let line: SVGElement;
     const c = shape.connector;
-    if (c && shape.w >= 2 && shape.h >= 2) {
+    if (shape.points && shape.points.length >= 4) {
+      // A line through given points: the connector of a diagram.
+      const pts: [number, number][] = [];
+      for (let i = 0; i + 1 < shape.points.length; i += 2) pts.push([shape.points[i], shape.points[i + 1]]);
+      [x1, y1] = pts[0];
+      [x2, y2] = pts[pts.length - 1];
+      nearStart = pts[1];
+      nearEnd = pts[pts.length - 2];
+      let d = `M${x1.toFixed(1)} ${y1.toFixed(1)}`;
+      if (shape.curve && pts.length > 2) {
+        for (let i = 1; i < pts.length - 1; i++) {
+          const next = i === pts.length - 2 ? pts[i + 1] : [(pts[i][0] + pts[i + 1][0]) / 2, (pts[i][1] + pts[i + 1][1]) / 2];
+          d += ` Q${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${next[0].toFixed(1)} ${next[1].toFixed(1)}`;
+        }
+      } else for (const p of pts.slice(1)) d += ` L${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+      line = document.createElementNS(NS, 'path');
+      line.setAttribute('d', d);
+      line.setAttribute('fill', 'none');
+      line.setAttribute('stroke-linejoin', 'round');
+    } else if (c && shape.w >= 2 && shape.h >= 2) {
       line = document.createElementNS(NS, 'path');
       // Elbows alternate: along the width, along the height, along the width.
       const ax = (i: number) => x1 + (x2 - x1) * (c.adj?.[i] ?? 0.5);
@@ -595,6 +614,14 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
         text.style.left = `${(shape.w - shape.h) / 2}px`;
         text.style.top = `${(shape.h - shape.w) / 2}px`;
         text.style.transform = `rotate(${shape.textRot}deg)`;
+      }
+      if (shape.pad !== undefined) text.style.padding = `${shape.pad}px`;
+      if (shape.textSize) text.style.fontSize = `${shape.textSize}pt`;
+      if (shape.nowrap) {
+        // Lines keep their width and run over the frame on the side opposite to the alignment.
+        text.classList.add('fv-shape-nowrap');
+        const align = shape.paras[0]?.align;
+        text.style.alignItems = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
       }
       renderParas(shape.paras, text, shape.fontScale ?? 1);
       box.appendChild(text);

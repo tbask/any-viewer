@@ -92,6 +92,12 @@ match counter and "previous / next". Every match is highlighted in yellow and th
 The highlight colours are the CSS variables `--fv-hit-bg` and `--fv-hit-current-bg` on the container.
 Highlighting is not printed.
 
+### Moving around the file
+
+On a touch screen the content follows the finger. With a mouse, press and drag to move it in any direction; the
+wheel scrolls and Ctrl/Cmd + wheel zooms. With `allowCopy: true` the left button selects text, so dragging uses the
+middle button (a PDF has no selectable text and is always dragged with the left one).
+
 ### HTML pages
 
 | `htmlMode` | |
@@ -166,9 +172,9 @@ type FileFormat =
   | 'txt' | 'md' | 'json' | 'xml' | 'html' | 'yaml' | 'sql' | 'csv' | 'pdf'
   | 'docx' | 'doc' | 'odt' | 'rtf' | 'xlsx' | 'xls' | 'ods' | 'pptx' | 'ppt' | 'odp'
   | 'eml' | 'mbox' | 'ics' | 'msg' | 'zip' | 'tar' | 'gz' | 'rar' | '7z' | 'epub'
-  | 'audio' | 'video' | 'dwg' | 'p7s' | 'p7m' | 'unknown';
+  | 'drawio' | 'audio' | 'video' | 'dwg' | 'p7s' | 'p7m' | 'unknown';
 
-type FileKind = 'image' | 'text' | 'table' | 'pdf' | 'document' | 'slides' | 'archive' | 'media' | 'signature' | 'unknown';
+type FileKind = 'image' | 'text' | 'table' | 'pdf' | 'document' | 'slides' | 'diagram' | 'archive' | 'media' | 'signature' | 'unknown';
 ```
 
 Variants are folded into their base format: templates and macro-enabled files (`docm`, `dotx`, `xlsm`, `ppsx`, …)
@@ -226,7 +232,7 @@ Error messages are in English and meant for developers; what the user sees comes
 sets; `resolveLabels(tag?)` picks one of them for a BCP 47 tag. Kazakh is `kk`; the country code written as a
 language (`kz`, `kz-KZ`) is accepted and read as `kk` — `normalizeLanguageTag(tag)` does that conversion.
 The search bar uses `search`, `searchPrevious`, `searchNext`, `searchClose` and `searchNoResults`; scripted HTML pages use
-`htmlScripted`, `htmlRun` and `htmlSandboxed`. Two strings contain placeholders:
+`htmlScripted`, `htmlRun` and `htmlSandboxed`; a diagram with simplified shapes shows `diagramSimplified`. Two strings contain placeholders:
 `shownByContent` (`{format}`) and `mediaCodecUnsupported` (`{codec}`).
 
 ## Format helpers

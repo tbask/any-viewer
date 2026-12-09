@@ -16,6 +16,8 @@ const EXTENSIONS: Record<string, FileFormat> = {
   txt: 'txt', text: 'txt', log: 'txt', md: 'md', markdown: 'md', json: 'json', xml: 'xml', xsd: 'xml', xsl: 'xml', xfdf: 'xml',
   html: 'html', htm: 'html', yaml: 'yaml', yml: 'yaml', sql: 'sql', dxf: 'txt', stl: 'txt', obj: 'txt', fdf: 'txt',
   csv: 'csv', tsv: 'csv', pdf: 'pdf',
+  // diagrams
+  drawio: 'drawio', dio: 'drawio',
   // office documents, including templates and macro-enabled variants (macros are never executed)
   docx: 'docx', docm: 'docx', dotx: 'docx', dotm: 'docx', doc: 'doc', dot: 'doc', odt: 'odt', rtf: 'rtf',
   xlsx: 'xlsx', xlsm: 'xlsx', xltx: 'xlsx', xltm: 'xlsx', xls: 'xls', xlt: 'xls', ods: 'ods',
@@ -36,6 +38,7 @@ const EXTENSIONS: Record<string, FileFormat> = {
 const MIME_TYPES: Record<string, FileFormat> = {
   'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/tiff': 'tiff', 'image/heic': 'heic',
   'text/plain': 'txt', 'text/markdown': 'md', 'application/json': 'json', 'application/xml': 'xml', 'text/xml': 'xml', 'text/html': 'html',
+  'application/vnd.jgraph.mxfile': 'drawio',
   'text/csv': 'csv', 'text/tab-separated-values': 'csv', 'application/pdf': 'pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc',
   'application/vnd.oasis.opendocument.text': 'odt', 'application/rtf': 'rtf', 'text/rtf': 'rtf',
@@ -54,6 +57,7 @@ const KINDS: Record<FileFormat, FileKind> = {
   csv: 'table', xlsx: 'table', xls: 'table', ods: 'table', pdf: 'pdf',
   docx: 'document', doc: 'document', odt: 'document', rtf: 'document', md: 'document', eml: 'document', mbox: 'document', ics: 'document', msg: 'document', epub: 'document',
   pptx: 'slides', ppt: 'slides', odp: 'slides',
+  drawio: 'diagram',
   zip: 'archive', tar: 'archive', gz: 'archive', rar: 'archive', '7z': 'archive',
   audio: 'media', video: 'media',
   p7s: 'signature', p7m: 'signature',
@@ -67,7 +71,7 @@ const NOT_IMPLEMENTED = new Set<FileFormat>(['dwg', 'unknown']);
 export const IMPLEMENTED_FORMATS: ReadonlySet<FileFormat> = new Set((Object.keys(KINDS) as FileFormat[]).filter((f) => !NOT_IMPLEMENTED.has(f)));
 
 /** Text formats: plain text inside, they differ only by extension. */
-const TEXT_FORMATS = new Set<FileFormat>(['txt', 'md', 'json', 'xml', 'html', 'yaml', 'sql', 'csv', 'eml', 'mbox', 'ics', 'svg']);
+const TEXT_FORMATS = new Set<FileFormat>(['txt', 'md', 'json', 'xml', 'html', 'yaml', 'sql', 'csv', 'eml', 'mbox', 'ics', 'svg', 'drawio']);
 
 export function kindOf(format: FileFormat): FileKind {
   return KINDS[format] ?? 'unknown';
@@ -303,6 +307,8 @@ async function detect(blob: Blob, hints: DetectHints, result: DetectResult): Pro
     const sheet = sniffSpreadsheetText(start);
     if (sheet === 'xml' && (officeTable || hint === 'xml' || hint === 'unknown')) return hint === 'xml' ? 'xml' : 'xls';
     if (sheet === 'html' && officeTable) return 'xls';
+    // A draw.io diagram is XML and is often saved as .xml: it is shown as a diagram, not as markup.
+    if ((hint === 'xml' || hint === 'unknown' || hint === 'txt') && /^(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*<(mxfile|mxGraphModel)[\s>]/.test(start)) return 'drawio';
     if (TEXT_FORMATS.has(hint)) return hint;
     if (hint === 'unknown') {
       // Without a hint only SVG is recognised: it has to be shown as a picture, not as source.

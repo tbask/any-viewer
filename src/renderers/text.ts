@@ -5,6 +5,7 @@
  */
 import { decodeText } from '../core/encoding';
 import { createDomSearch } from './find';
+import { enableDragPan } from './pan';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
 
 const LINES_PER_CHUNK = 300;
@@ -55,6 +56,7 @@ export async function createTextRenderer(ctx: RenderContext): Promise<RendererHa
 
   const view = el('div', 'fv-text');
   view.tabIndex = 0;
+  enableDragPan(view, ctx.options.allowCopy === true);
   if (text.length === 0) {
     view.appendChild(el('div', 'fv-empty', ctx.labels.empty));
   } else {

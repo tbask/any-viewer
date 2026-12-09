@@ -7,6 +7,8 @@ import { parseEml, parseIcs, parseMbox, parseMsg } from './mail';
 import { parseMarkdown } from './markdown';
 import { parseOdp } from './odp';
 import { decodeText } from '../core/encoding';
+import { decodeXmlBytes } from '../core/xml';
+import { parseDrawio } from './drawio';
 import { parsePpt } from './ppt';
 import { parsePptx } from './pptx';
 import { parseDoc } from './doc';
@@ -53,14 +55,15 @@ export async function parseDocument(format: DocFormat, blob: Blob, options: DocO
   }
 }
 
-export type SlidesFormat = 'pptx' | 'odp' | 'ppt';
+export type SlidesFormat = 'pptx' | 'odp' | 'ppt' | 'drawio';
 
 export function isSlidesFormat(format: string): format is SlidesFormat {
-  return format === 'pptx' || format === 'odp' || format === 'ppt';
+  return format === 'pptx' || format === 'odp' || format === 'ppt' || format === 'drawio';
 }
 
 export async function parseSlides(format: SlidesFormat, blob: Blob, options: DocOptions = {}): Promise<SlidesModel> {
   if (format === 'pptx') return parsePptx(blob);
   if (format === 'odp') return parseOdp(blob);
+  if (format === 'drawio') return parseDrawio(decodeXmlBytes(new Uint8Array(await blob.arrayBuffer())));
   return parsePpt(blob, options);
 }

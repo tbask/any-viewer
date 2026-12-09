@@ -68,9 +68,24 @@ export interface SlideShape {
   placeholder?: string;
   /** The text must not overflow the frame: font shrink as a fraction of one (from the file). */
   fontScale?: number;
+  /** A line through several points: x and y pairs in pixels from the corner of the frame. */
+  points?: number[];
+  /** The line through `points` is smoothed. */
+  curve?: boolean;
+  /** The text is not wrapped: a line wider than the frame runs over its edges. */
+  nowrap?: boolean;
+  /** Distance from the frame to the text in pixels, instead of the default of slides. */
+  pad?: number;
+  /** Base font size of the text in points: the height of its lines follows it, not the default of slides. */
+  textSize?: number;
 }
 
 export interface Slide {
+  /** Size of this canvas, when it differs from the size of the model (the pages of a diagram). */
+  w?: number;
+  h?: number;
+  /** Name of the page. */
+  title?: string;
   bg?: string;
   bgGradient?: SlideShape['gradient'];
   bgImg?: string;
@@ -84,4 +99,6 @@ export interface SlidesModel {
   images: Record<string, DocImage>;
   /** true: only the slide text is known, without object positions (legacy ppt). */
   outline?: boolean;
+  /** Some shapes are drawn in a simplified form (a diagram with shapes of a stencil library). */
+  simplified?: boolean;
 }

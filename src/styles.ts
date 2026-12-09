@@ -129,6 +129,8 @@ mark.fv-hit { background: var(--_hit); color: #1f2328; border-radius: 2px; -webk
 mark.fv-hit-current { background: var(--_hit-current); box-shadow: 0 0 0 1px var(--_hit-current); }
 .fv-grid-cell.fv-hit-cell { background: var(--_hit) !important; color: #1f2328 !important; }
 .fv-grid-cell.fv-hit-cell.fv-hit-current { background: var(--_hit-current) !important; outline: 2px solid #1f2328; outline-offset: -2px; z-index: 1; }
+.fv-pan { cursor: grab; }
+.fv-panning, .fv-panning * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
 .fv-btn:focus-visible, .fv-text:focus-visible, .fv-grid:focus-visible, .fv-pdf:focus-visible { outline: 2px solid var(--_accent); outline-offset: -2px; }
 .fv-notice {
   flex: none;
@@ -465,6 +467,7 @@ audio.fv-media-player { width: min(560px, 100%); }
 .fv-shape > svg[role=img] { position: absolute; inset: 0; }
 .fv-shape-text { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3.6pt 7.2pt; overflow: visible; }
 .fv-shape-text p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+.fv-shape-nowrap p { flex: none; white-space: pre; }
 .fv-shape-marker { display: inline-block; width: 1em; margin-left: -1em; }
 .fv-shape-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 2px dashed #c5cad1; color: #9aa1ab; font-size: 16pt; }
 .fv-shape table { border-collapse: collapse; width: 100%; height: 100%; table-layout: fixed; }

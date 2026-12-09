@@ -37,7 +37,7 @@ const RENDERERS: Partial<Record<FileFormat, () => Promise<RendererFactory>>> = {
   pdf: () => import('./renderers/pdf').then((m) => m.createPdfRenderer),
   docx: documentView, odt: documentView, rtf: documentView, doc: documentView,
   md: documentView, eml: documentView, mbox: documentView, ics: documentView, msg: documentView, epub: documentView,
-  pptx: slides, odp: slides, ppt: slides,
+  pptx: slides, odp: slides, ppt: slides, drawio: slides,
   zip: archive, tar: archive, gz: archive, rar: archive, '7z': archive,
   html: documentView,
   p7s: () => import('./renderers/signature').then((m) => m.createSignatureRenderer),
@@ -495,7 +495,7 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
     const content = host.firstElementChild as HTMLElement | null;
     if (!content) return;
     // Documents carry their own side margins; slides fill a landscape page.
-    return printNode(content, { title, landscape: target.kind === 'slides', margin: target.kind === 'document' ? '12mm 0' : undefined });
+    return printNode(content, { title, landscape: target.kind === 'slides' || target.kind === 'diagram', margin: target.kind === 'document' ? '12mm 0' : undefined });
   };
 
   const showError = (error: ViewerError) => {

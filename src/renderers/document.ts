@@ -11,6 +11,7 @@ import { renderChart } from './chart';
 import { createDomSearch } from './find';
 import { renderMath } from './math';
 import { createShapeRenderer } from './shapes';
+import { enableDragPan } from './pan';
 import { clamp, el, type RenderContext, type RendererHandle } from './types';
 
 const BLOCKS_PER_SECTION = 60;
@@ -371,6 +372,7 @@ export async function createDocumentRenderer(ctx: RenderContext): Promise<Render
 
   const scroller = el('div', 'fv-doc fv-paper');
   scroller.tabIndex = 0;
+  enableDragPan(scroller, ctx.options.allowCopy === true);
   const page = el('div', 'fv-doc-page');
   if (model.pageWidth) {
     page.style.maxWidth = `${clamp(model.pageWidth, 300, 1400)}pt`;

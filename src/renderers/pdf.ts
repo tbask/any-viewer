@@ -8,6 +8,7 @@
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist';
 import { findAll, foldText, MAX_MATCHES } from '../core/search';
 import { ViewerError } from '../types';
+import { enableDragPan } from './pan';
 import { clamp, el, type RenderContext, type RendererHandle, type RendererSearch } from './types';
 
 const PAGE_GAP = 12;
@@ -134,6 +135,7 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
 
   const scroller = el('div', 'fv-pdf');
   scroller.tabIndex = 0;
+  enableDragPan(scroller);
   const inner = el('div', 'fv-pdf-pages');
   scroller.appendChild(inner);
   ctx.host.appendChild(scroller);

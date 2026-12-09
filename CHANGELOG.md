@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/). While the version is 0.x, minor releases may contain breaking changes.
 
+## [0.14.0] - 2026-12-09
+
+### Added
+
+- draw.io (diagrams.net) diagrams: `.drawio`, `.dio`, and the same XML saved as `.xml`. Every page is shown as a
+  canvas with its shapes, labels, embedded pictures and connectors; pages are listed in the toolbar by name;
+  zoom, search and printing work as for presentations. New format `'drawio'` and kind `'diagram'`.
+- Connectors are routed by simple rules, so their paths may differ from draw.io. Shapes of the draw.io stencil
+  libraries are not bundled (see `NOTICE.md`) and are drawn as a frame with the label; the viewer says so in
+  a notice. New label: `diagramSimplified`.
+
+- The content can be moved by dragging it with the mouse (diagrams, presentations, documents, spreadsheets, text,
+  PDF), as a finger does on a touch screen. With `allowCopy: true` the left button selects text, so dragging is on
+  the middle button there (in PDF always on the left one).
+
+### Changed
+
+- An XML file whose root is `<mxfile>` or `<mxGraphModel>` now opens as a diagram, not as XML text.
+- A custom `labels` object typed as `Labels` needs the new string.
+
 ## [0.13.0] - 2026-12-02
 
 ### Added
