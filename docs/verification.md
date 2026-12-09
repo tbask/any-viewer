@@ -67,8 +67,9 @@ status of every finding is in [review-0.7.0.md](./review-0.7.0.md).
 - **Number format colours** (`[Red]`) are applied in xlsx and xls; ods files keep the cell colour.
 - **draw.io diagrams** were compared by eye with what the reader is meant to draw, on a hand-made file and on
   nine examples from the public `jgraph/drawio-diagrams` repository (flowchart, org chart, UML class and sequence
-  diagrams, BPMN, mind map, AWS architecture), in desktop Chrome. They were not compared side by side with draw.io
-  itself. Connector paths are an approximation; stencil-library shapes are frames by design.
+  diagrams, BPMN, mind map, AWS architecture), in desktop Chrome. One large diagram imported from Visio (about 300 cells) was compared region by region with
+  a PNG exported from draw.io: shapes, labels and most connectors coincide; library icons, pictures by URL, the
+  glass effect and rounded outlines of embedded shapes differ. Connector paths are an approximation; stencil-library shapes are frames by design.
 - **Search** was checked in desktop Chrome only. PDF highlight boxes were checked on one generated PDF with a
   standard font; rotated text, vertical writing and right-to-left text in PDF were not.
 - **Metafiles** were compared with LibreOffice renders on three files; no EMF+ files or old WMF clip art.

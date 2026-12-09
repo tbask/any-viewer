@@ -26,6 +26,7 @@ Creates a viewer inside `container` and returns a [`Viewer`](#viewer).
 | `locale` | browser language | BCP 47 tag, e.g. `'en-GB'`, `'ru-RU'`, `'kk-KZ'`: numbers and dates in spreadsheets and charts, and the interface language unless `uiLanguage` is set. Can be changed later with `setLocale()` |
 | `download` | `false` | Show a "Download" button in the toolbar; it saves the file as it was received |
 | `print` | `false` | Show a "Print" button in the toolbar. See [Printing](#printing) |
+| `wheelZoom` | scroll; zoom in diagrams | What the mouse wheel does without Ctrl/Cmd: `true` zooms in every format, `false` always scrolls. Ctrl/Cmd + wheel zooms in any case |
 | `search` | `true` | Search inside the opened file: a toolbar button and Ctrl/Cmd+F. `false` removes the button and leaves the key to the browser. See [Search](#search) |
 | `limits` | see [Limits](#limits) | Size limits |
 | `pdf.assetsUrl` | — | URL of the folder with PDF.js assets |
@@ -95,7 +96,7 @@ Highlighting is not printed.
 ### Moving around the file
 
 On a touch screen the content follows the finger. With a mouse, press and drag to move it in any direction; the
-wheel scrolls and Ctrl/Cmd + wheel zooms. With `allowCopy: true` the left button selects text, so dragging uses the
+wheel scrolls and Ctrl/Cmd + wheel zooms. In a diagram the wheel zooms around the pointer without Ctrl (option `wheelZoom`). With `allowCopy: true` the left button selects text, so dragging uses the
 middle button (a PDF has no selectable text and is always dragged with the left one).
 
 ### HTML pages

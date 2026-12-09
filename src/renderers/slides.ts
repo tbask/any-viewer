@@ -71,12 +71,15 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
   if (!frames.length) list.appendChild(el('div', 'fv-empty', ctx.labels.empty));
   ctx.host.appendChild(scroller);
 
+  const diagram = ctx.format === 'drawio';
   let zoom = 1;
   let scale = 1;
+  let fit = 1;
   const layout = () => {
     const available = Math.max(120, scroller.clientWidth - 24);
     // A presentation is stretched to the width of the screen; a diagram is not enlarged beyond its own size.
-    scale = Math.min(available / model.width, ctx.format === 'drawio' ? 1 : 2) * zoom;
+    fit = Math.min(available / model.width, diagram ? 1 : 2);
+    scale = fit * zoom;
     for (const { frame, stage, w, h } of frames) {
       frame.style.width = `${Math.round(w * scale)}px`;
       frame.style.height = `${Math.round(h * scale)}px`;
@@ -98,7 +101,9 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
   };
   layout();
   updateInfo();
-  ctx.setZoomLabel('100%');
+  // A diagram shows its real scale: a wide one fitted to the screen is well below 100 %.
+  const zoomLabel = () => ctx.setZoomLabel(`${Math.round((diagram ? scale : zoom) * 100)}%`);
+  zoomLabel();
 
   let raf = 0;
   const onScroll = () => {
@@ -117,15 +122,39 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
     const ratio = scroller.scrollHeight > 0 ? scroller.scrollTop / scroller.scrollHeight : 0;
     layout();
     scroller.scrollTop = ratio * scroller.scrollHeight;
+    zoomLabel();
   });
   resizeObserver.observe(scroller);
 
-  const setZoom = (next: number) => {
-    const ratio = scroller.scrollHeight > 0 ? scroller.scrollTop / scroller.scrollHeight : 0;
-    zoom = clamp(next, 0.5, 4);
+  /**
+   * Changes the zoom. The point of the content under (clientX, clientY) — by default the middle of the view —
+   * stays where it is on screen.
+   */
+  const setZoom = (next: number, clientX?: number, clientY?: number) => {
+    const box = scroller.getBoundingClientRect();
+    const px = clientX ?? box.left + scroller.clientWidth / 2;
+    const py = clientY ?? box.top + scroller.clientHeight / 2;
+    // The canvas the point is on (or the nearest one) and the place of the point on it as a share of its size.
+    let anchor: { frame: HTMLElement; fx: number; fy: number } | null = null;
+    let best = Infinity;
+    for (const { frame } of frames) {
+      const r = frame.getBoundingClientRect();
+      if (r.bottom < box.top - 2000 || r.top > box.bottom + 2000) continue;
+      const distance = Math.max(r.top - py, py - r.bottom, 0) + Math.max(r.left - px, px - r.right, 0);
+      if (distance < best && r.width > 0 && r.height > 0) {
+        best = distance;
+        anchor = { frame, fx: (px - r.left) / r.width, fy: (py - r.top) / r.height };
+      }
+    }
+    // A diagram can be enlarged to four times its real size, however small it had to be made to fit the screen.
+    zoom = clamp(next, 0.5, diagram ? Math.max(4, 4 / fit) : 4);
     layout();
-    scroller.scrollTop = ratio * scroller.scrollHeight;
-    ctx.setZoomLabel(`${Math.round(zoom * 100)}%`);
+    if (anchor) {
+      const r = anchor.frame.getBoundingClientRect();
+      scroller.scrollLeft += r.left + anchor.fx * r.width - px;
+      scroller.scrollTop += r.top + anchor.fy * r.height - py;
+    }
+    zoomLabel();
     updateInfo();
   };
 
@@ -133,6 +162,8 @@ export async function createSlidesRenderer(ctx: RenderContext): Promise<Renderer
     search: createDomSearch(list, scroller),
     zoomIn: () => setZoom(zoom * 1.25),
     zoomBy: (factor) => setZoom(zoom * factor),
+    zoomAt: (factor, clientX, clientY) => setZoom(zoom * factor, clientX, clientY),
+    wheelZoom: diagram,
     zoomOut: () => setZoom(zoom * 0.8),
     zoomReset: () => setZoom(1),
     destroy() {

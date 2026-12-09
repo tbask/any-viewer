@@ -173,6 +173,12 @@ export interface ViewerOptions {
    * `false` removes the button and leaves Ctrl/Cmd+F to the browser; `openSearch()` still works.
    */
   search?: boolean;
+  /**
+   * What the mouse wheel does without Ctrl/Cmd. By default it scrolls, and in diagrams — which are moved by
+   * dragging — it zooms around the pointer. `true`: the wheel zooms in every format that can be zoomed;
+   * `false`: it always scrolls. Ctrl/Cmd + wheel zooms in any case.
+   */
+  wheelZoom?: boolean;
   /** Encoding for text that is neither UTF-8 nor UTF-16. Default: windows-1251. */
   fallbackEncoding?: string;
   /**

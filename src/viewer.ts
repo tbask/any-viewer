@@ -302,8 +302,19 @@ export function createViewer(container: HTMLElement, userOptions: ViewerOptions 
   stage.addEventListener(
     'wheel',
     (e) => {
-      if (!(e.ctrlKey || e.metaKey) || ownGestures || !handle?.zoomIn || !handle.zoomOut) return;
+      if (ownGestures || !handle?.zoomIn || !handle.zoomOut) return;
+      const withKey = e.ctrlKey || e.metaKey;
+      // Without Ctrl the wheel scrolls, except where the content is moved by dragging (diagrams) or the
+      // application asked for it with `wheelZoom`.
+      if (!withKey && !(options.wheelZoom ?? handle.wheelZoom)) return;
+      if (!withKey && options.wheelZoom === false) return;
       e.preventDefault();
+      if (handle.zoomAt) {
+        // A notch of a wheel is about 100 units; a pinch on a touchpad sends many small ones with Ctrl set.
+        const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+        handle.zoomAt(Math.exp(-delta * (withKey ? 0.01 : 0.0018)), e.clientX, e.clientY);
+        return;
+      }
       wheelSum += e.deltaY;
       if (wheelSum <= -40) {
         handle!.zoomIn!();

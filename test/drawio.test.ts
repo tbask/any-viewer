@@ -137,6 +137,25 @@ describe('drawio: styles, labels and routing', () => {
     expect(JSON.stringify(paras)).not.toContain('alert');
   });
 
+  it('text the author made invisible is not shown', () => {
+    const paras = labelParas('<span style="color: rgba(0 , 0 , 0 , 0) ; font-size: 0px">%3CmxGraphModel%3E</span>443', true, { size: 9 }, 'center');
+    expect(paras.map((p) => p.runs.map((r) => (r.k === 'text' ? r.text : '')).join(''))).toEqual(['443']);
+    expect(labelParas('<span style="font-size: 0px">junk</span>', true, { size: 9 }, 'center')).toEqual([]);
+  });
+
+  it('the label of a connector is placed along the line and at its distance from it', () => {
+    const edge = (geometry: string) => parseDrawio(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="e" edge="1" parent="1" style="endArrow=none;"><mxGeometry relative="1" as="geometry"><mxPoint x="0" y="100" as="sourcePoint"/><mxPoint x="200" y="100" as="targetPoint"/></mxGeometry></mxCell><mxCell id="l" value="443" style="edgeLabel;" vertex="1" connectable="0" parent="e">${geometry}</mxCell></root></mxGraphModel>`).slides[0].shapes;
+    const middle = edge('<mxGeometry relative="1" as="geometry"/>');
+    const moved = edge('<mxGeometry x="0.5" y="-15" relative="1" as="geometry"><mxPoint x="4" as="offset"/></mxGeometry>');
+    const label = (shapes: SlideShape[]) => shapes.find((s) => s.nowrap)!;
+    const line = (shapes: SlideShape[]) => shapes.find((s) => s.shape === 'line')!;
+    expect(label(middle).x + 1 - line(middle).x).toBe(100);
+    expect(label(middle).y + 1).toBe(line(middle).y);
+    // Three quarters of the way, 15 px to the side of the line, 4 px to the right.
+    expect(label(moved).x + 1 - line(moved).x).toBe(154);
+    expect(label(moved).y + 1 - line(moved).y).toBe(15);
+  });
+
   it('a plain label is not read as HTML', () => {
     const paras = labelParas('a <b>\nc', false, { size: 9 }, 'center');
     expect(paras.map((p) => (p.runs[0] as { text: string }).text)).toEqual(['a <b>', 'c']);
@@ -166,10 +185,29 @@ describe('drawio: styles, labels and routing', () => {
     expect(model.slides[0].shapes[0].pad).toEqual([1, 4, -86, 4]);
   });
 
-  it('a connector with right angles makes two elbows between shapes that do not face each other', () => {
+  it('paragraphs of a label keep the margins a browser gives them, unless the style removes them', () => {
+    const loose = labelParas('<p>one</p><p>two</p>', true, { size: 9 }, 'center');
+    expect(loose.map((p) => [p.mt, p.mb])).toEqual([[9, undefined], [9, 9]]);
+    const tight = labelParas('<p style="margin: 0px">one</p><p style="margin-top: 0; margin-bottom: 0px">two</p>', true, { size: 9 }, 'center');
+    expect(tight.map((p) => [p.mt, p.mb])).toEqual([[undefined, undefined], [undefined, undefined]]);
+  });
+
+  it('an icon of a stencil library becomes a generic picture of the same kind of thing', () => {
+    const one = (style: string) => parseDrawio(`<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" style="${style}" vertex="1" parent="1"><mxGeometry width="60" height="60" as="geometry"/></mxCell></root></mxGraphModel>`);
+    expect(one('shape=mxgraph.aws3.postgre_sql_instance;fillColor=#2E73B8;').slides[0].shapes[0]).toMatchObject({ geom: 'can', fill: '#2e73b8' });
+    expect(one('shape=mxgraph.citrix.cloud;strokeColor=none;').slides[0].shapes[0]).toMatchObject({ geom: 'cloud', fill: '#e8ecf1', stroke: '#5f6b7a' });
+    expect(one('shape=mxgraph.cisco19.rect;prIcon=firewall;').slides[0].shapes[0].path).toBeDefined();
+    const unknown = one('shape=mxgraph.something.odd;strokeColor=none;');
+    expect(unknown.slides[0].shapes[0]).toMatchObject({ shape: 'rect', dash: true });
+    expect(unknown.simplified).toBe(true);
+  });
+
+  it('a connector with right angles between shapes that do not face each other', () => {
     const a = { rect: { x: 0, y: 0, w: 100, h: 40 }, perimeter: 'rect' as const };
     const b = { rect: { x: 300, y: 200, w: 100, h: 40 }, perimeter: 'rect' as const };
-    expect(routeEdge(a, b, [], 'orthogonalEdgeStyle', false)).toEqual([{ x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 220 }, { x: 300, y: 220 }]);
+    // One elbow: out of the side along the longer way, into the top of the other shape.
+    expect(routeEdge(a, b, [], 'orthogonalEdgeStyle', false)).toEqual([{ x: 100, y: 20 }, { x: 350, y: 20 }, { x: 350, y: 200 }]);
+    expect(routeEdge(a, b, [], 'entityRelationEdgeStyle', false)).toEqual([{ x: 100, y: 20 }, { x: 200, y: 20 }, { x: 200, y: 220 }, { x: 300, y: 220 }]);
     // Without a routing style the line is straight, from border to border.
     const straight = routeEdge(a, b, [], undefined, false)!;
     expect(straight).toHaveLength(2);

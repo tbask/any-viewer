@@ -15,6 +15,10 @@ export interface SlidePara {
   level?: number;
   /** Space before the paragraph in points. */
   mt?: number;
+  /** Space after the paragraph in points. */
+  mb?: number;
+  /** Font size of the paragraph itself in points: the height of its lines follows it. */
+  size?: number;
 }
 
 export interface SlideCell {

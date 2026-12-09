@@ -21,6 +21,11 @@ All notable changes to this project are documented here. The format follows
   PDF), as a finger does on a touch screen. With `allowCopy: true` the left button selects text, so dragging is on
   the middle button there (in PDF always on the left one).
 
+- In a diagram the mouse wheel zooms around the pointer, up to 400 % of the real size; the zoom label shows the
+  real scale. Option `wheelZoom`: `true` makes the wheel zoom in every format, `false` makes it always scroll.
+- Icons of the stencil libraries get a generic picture of the project's own where the name tells what it is
+  (a database, a cloud, a server, a firewall); labels keep paragraph margins as a browser lays them out.
+
 ### Changed
 
 - An XML file whose root is `<mxfile>` or `<mxGraphModel>` now opens as a diagram, not as XML text.

@@ -48,6 +48,10 @@ export interface RendererHandle {
   zoomReset?(): void;
   /** Change the zoom by the given factor (pinch). */
   zoomBy?(factor: number): void;
+  /** Change the zoom by the given factor, keeping the content under a point of the screen in place (wheel). */
+  zoomAt?(factor: number, clientX: number, clientY: number): void;
+  /** The wheel zooms this content without Ctrl: it is moved by dragging (a diagram). */
+  wheelZoom?: boolean;
   /**
    * Content for printing, when the view on screen cannot be printed as it is (a virtualised table shows only
    * the visible rows). Without it the rendered content is printed.

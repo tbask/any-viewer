@@ -207,11 +207,18 @@ function elementStyle(node: XmlNode, base: RunStyle): { s: RunStyle; align?: Sli
     const key = rule.slice(0, colon).trim().toLowerCase();
     const value = rule.slice(colon + 1).trim();
     const lower = value.toLowerCase();
-    if (key === 'color') s.color = drawioColor(value, s.color);
+    if (key === 'color') {
+      // Fully transparent text is not there for the reader.
+      if (/^(transparent|rgba\([^)]*,\s*0(\.0+)?\s*\))$/.test(lower)) s.hide = 1;
+      else s.color = drawioColor(value, s.color);
+    }
     else if (key === 'background-color' || key === 'background') {
       const bg = drawioColor(value);
       if (bg) s.bg = bg;
-    } else if (key === 'font-size') s.size = cssSize(lower, s.size ?? 9) ?? s.size;
+    } else if (key === 'font-size') {
+      if (/^0(\.0+)?(px|pt|em|rem|%)?$/.test(lower)) s.hide = 1;
+      else s.size = cssSize(lower, s.size ?? 9) ?? s.size;
+    } else if ((key === 'display' && lower === 'none') || (key === 'visibility' && lower === 'hidden') || (key === 'opacity' && Number(lower) === 0)) s.hide = 1;
     else if (key === 'font-weight') s.b = lower === 'bold' || lower === 'bolder' || Number(lower) >= 600 ? 1 : 0;
     else if (key === 'font-style') s.i = lower === 'italic' || lower === 'oblique' ? 1 : 0;
     else if (key === 'text-decoration' || key === 'text-decoration-line') {
@@ -221,6 +228,30 @@ function elementStyle(node: XmlNode, base: RunStyle): { s: RunStyle; align?: Sli
     else if (key === 'text-align' && (lower === 'left' || lower === 'center' || lower === 'right')) align = lower;
   }
   return { s, align };
+}
+
+/** Top and bottom margin of a `<p>` in points: from its style, otherwise one line each. */
+function paragraphMargins(style: string | undefined, size: number): [number, number] {
+  let top = size;
+  let bottom = size;
+  const length = (value: string): number | undefined => {
+    const v = value.trim().toLowerCase();
+    if (v === 'auto' || /^0(px|pt|em|rem|%)?$/.test(v)) return 0;
+    return cssSize(v, size) ?? undefined;
+  };
+  for (const rule of (style ?? '').split(';')) {
+    const colon = rule.indexOf(':');
+    if (colon < 0) continue;
+    const key = rule.slice(0, colon).trim().toLowerCase();
+    const value = rule.slice(colon + 1).trim();
+    if (key === 'margin') {
+      const parts = value.split(/\s+/);
+      top = length(parts[0]) ?? top;
+      bottom = length(parts[2] ?? parts[0]) ?? bottom;
+    } else if (key === 'margin-top') top = length(value) ?? top;
+    else if (key === 'margin-bottom') bottom = length(value) ?? bottom;
+  }
+  return [top, bottom];
 }
 
 /** A label as paragraphs. With `html=1` the label is HTML: its text and simple formatting are kept, nothing else. */
@@ -240,9 +271,10 @@ export function labelParas(value: string, html: boolean, base: RunStyle, align: 
   } else {
     const walk = (node: XmlNode, s: RunStyle, href: string | undefined) => {
       if (node.name === '#text') {
-        const text = node.text.replace(/\s+/g, ' ');
+        // Runs of ordinary white space collapse; a no-break space stays and keeps its words on one line.
+        const text = node.text.replace(/[ \t\r\n\f]+/g, ' ');
         if (text === ' ' && !runs.length) return;
-        if (text) runs.push(href ? { k: 'text', text, s, href } : { k: 'text', text, s });
+        if (text && !s.hide) runs.push(href ? { k: 'text', text, s, href } : { k: 'text', text, s });
         return;
       }
       if (node.name === 'br') {
@@ -253,6 +285,7 @@ export function labelParas(value: string, html: boolean, base: RunStyle, align: 
       const own = elementStyle(node, s);
       const block = BLOCK_TAGS.has(node.name);
       const outerAlign = currentAlign;
+      const firstPara = paras.length;
       if (block) {
         flush();
         if (own.align) currentAlign = own.align;
@@ -264,10 +297,25 @@ export function labelParas(value: string, html: boolean, base: RunStyle, align: 
       if (block) {
         flush();
         currentAlign = outerAlign;
+        // The height of a line follows the font size of the block itself, when its style sets one.
+        if (own.s.size !== undefined && own.s.size !== s.size) for (let i = firstPara; i < paras.length; i++) paras[i].size ??= own.s.size;
+        // A paragraph has the margins a browser gives it — one line above and below — unless its style says otherwise.
+        if (node.name === 'p' && paras.length > firstPara) {
+          const [top, bottom] = paragraphMargins(node.attrs.style, own.s.size ?? 9);
+          if (top) paras[firstPara].mt = Math.max(paras[firstPara].mt ?? 0, top);
+          if (bottom) paras[paras.length - 1].mb = bottom;
+        }
       }
     };
-    walk(parseHtmlTree(value), base, undefined);
+    walk(parseHtmlTree(value.replace(/&nbsp;/gi, '&#160;')), base, undefined);
     flush();
+  }
+  // Margins of neighbouring paragraphs overlap, as in a browser: the larger of the two is the gap.
+  for (let i = 1; i < paras.length; i++) {
+    const gap = Math.max(paras[i - 1].mb ?? 0, paras[i].mt ?? 0);
+    delete paras[i - 1].mb;
+    if (gap) paras[i].mt = gap;
+    else delete paras[i].mt;
   }
   // Spaces at the edges of a line are not shown; an empty line keeps its height.
   for (const para of paras) {
@@ -283,8 +331,8 @@ export function labelParas(value: string, html: boolean, base: RunStyle, align: 
   return paras.every(blank) ? [] : paras;
 }
 
-function textStyle(style: Style): RunStyle {
-  const s: RunStyle = { size: Math.min(300, Math.max(3, num(style.fontSize, 12) * PX_TO_PT)), color: drawioColor(style.fontColor, '#000000') ?? '#000000' };
+function textStyle(style: Style, defaultSize = 12): RunStyle {
+  const s: RunStyle = { size: Math.min(300, Math.max(3, num(style.fontSize, defaultSize) * PX_TO_PT)), color: drawioColor(style.fontColor, '#000000') ?? '#000000' };
   const bits = num(style.fontStyle);
   if (bits & 1) s.b = 1;
   if (bits & 2) s.i = 1;
@@ -330,6 +378,26 @@ function turned(path: Path, direction: string | undefined): Path {
     else out.push(y, 1 - x);
   }
   return out;
+}
+
+/**
+ * A generic picture for an icon of a stencil library, chosen by the words in its name. The libraries themselves
+ * are not part of this package, so a database is drawn as a cylinder, a server as a box with slots, and so on.
+ */
+function genericIcon(name: string): Partial<SlideShape> | undefined {
+  if (/cloud/.test(name)) return { geom: 'cloud' };
+  if (/sql|database|\bdb\b|_db|storage|redis|cache|elasticsearch|bucket|dynamo|mongo|datastore/.test(name)) return { geom: 'can' };
+  if (/firewall/.test(name)) {
+    // A wall of bricks.
+    return { path: ['M', 0, 0, 'L', 1, 0, 'L', 1, 1, 'L', 0, 1, 'Z', 'M', 0, 0.33, 'L', 1, 0.33, 'M', 0, 0.67, 'L', 1, 0.67, 'M', 0.5, 0, 'L', 0.5, 0.33, 'M', 0.25, 0.33, 'L', 0.25, 0.67, 'M', 0.75, 0.33, 'L', 0.75, 0.67, 'M', 0.5, 0.67, 'L', 0.5, 1] };
+  }
+  if (/server|host|instance|rack|ec2|compute|vm\b|virtual_machine|node/.test(name)) {
+    // A box with two slots and a light.
+    return { path: ['M', 0.15, 0, 'L', 0.85, 0, 'L', 0.85, 1, 'L', 0.15, 1, 'Z', 'M', 0.28, 0.15, 'L', 0.72, 0.15, 'M', 0.28, 0.28, 'L', 0.72, 0.28, ...ellipsePath(0.5, 0.8, 0.06, 0.05)] };
+  }
+  if (/router|switch|gateway|load_?balancer|hub/.test(name)) return { shape: 'ellipse' };
+  if (/user|person|actor|client|people/.test(name)) return { path: [...ellipsePath(0.5, 0.2, 0.2, 0.2), 'M', 0, 1, 'C', 0, 0.55, 0.2, 0.42, 0.5, 0.42, 'C', 0.8, 0.42, 1, 0.55, 1, 1, 'Z'] };
+  return undefined;
 }
 
 const RECT: Path = ['M', 0, 0, 'L', 1, 0, 'L', 1, 1, 'L', 0, 1, 'Z'];
@@ -444,6 +512,11 @@ function outline(kind: string, style: Style, w: number, h: number): Outline {
   if (kind.startsWith('mxgraph.flowchart.')) {
     const known = FLOWCHART[kind.slice('mxgraph.flowchart.'.length)];
     if (known) return { look: known };
+  }
+  // An icon of a stencil library: a generic picture of the same kind of thing, drawn by this project.
+  if (kind.startsWith('mxgraph.')) {
+    const generic = genericIcon(`${kind} ${style.prIcon ?? ''} ${style.resIcon ?? ''}`.toLowerCase());
+    if (generic) return { look: generic, rough: true };
   }
   // A shape of a stencil library, or one this reader does not know: its frame with the label. The perimeter
   // the style names for connectors tells whether the shape is round or a diamond (events and gateways of BPMN).
@@ -653,6 +726,12 @@ export function routeEdge(source: Terminal, target: Terminal, waypoints: Pt[], e
     const sc = center(s);
     const tc = center(t);
     const horizontal = edgeStyle === 'entityRelationEdgeStyle' || (edgeStyle === 'elbowEdgeStyle' ? !elbowVertical : (right || left) && (Math.abs(tc.x - sc.x) >= Math.abs(tc.y - sc.y) || !(below || above)));
+    if (edgeStyle !== 'entityRelationEdgeStyle' && edgeStyle !== 'elbowEdgeStyle' && (right || left) && (below || above)) {
+      // Shapes apart in both directions: one elbow. The line leaves along the longer way and enters the other
+      // shape from the side that faces the source.
+      if (horizontal) return [{ x: right ? s.x + s.w : s.x, y: sc.y }, { x: tc.x, y: sc.y }, { x: tc.x, y: below ? t.y : t.y + t.h }];
+      return [{ x: sc.x, y: below ? s.y + s.h : s.y }, { x: sc.x, y: tc.y }, { x: right ? t.x : t.x + t.w, y: tc.y }];
+    }
     if (horizontal && (right || left)) {
       const start = { x: right ? s.x + s.w : s.x, y: sc.y };
       const end = { x: right ? t.x : t.x + t.w, y: tc.y };
@@ -680,8 +759,11 @@ export function routeEdge(source: Terminal, target: Terminal, waypoints: Pt[], e
   return out;
 }
 
-/** The point at the given share (0–1) of the length of a polyline. */
-function pointAlong(points: Pt[], share: number): Pt {
+/**
+ * The point at the given share (0–1) of the length of a polyline, moved `across` pixels at a right angle to the
+ * segment it lies on: a positive distance is above a line that runs to the right (as draw.io lays labels out).
+ */
+function pointAlong(points: Pt[], share: number, across = 0): Pt {
   let total = 0;
   for (let i = 1; i < points.length; i++) total += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
   let left = total * Math.min(1, Math.max(0, share));
@@ -689,11 +771,22 @@ function pointAlong(points: Pt[], share: number): Pt {
     const length = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
     if (left <= length && length > 0) {
       const k = left / length;
-      return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * k, y: points[i - 1].y + (points[i].y - points[i - 1].y) * k };
+      const dx = points[i].x - points[i - 1].x;
+      const dy = points[i].y - points[i - 1].y;
+      return { x: points[i - 1].x + dx * k + (dy / length) * across, y: points[i - 1].y + dy * k - (dx / length) * across };
     }
     left -= length;
   }
   return points[points.length - 1];
+}
+
+/**
+ * Where the label of a connector is: its geometry gives the place along the line (−1 the start, 0 the middle,
+ * 1 the end), the distance from the line in pixels, and a further shift.
+ */
+function labelPoint(cell: Cell, path: Pt[]): Pt {
+  const at = cell.relative ? pointAlong(path, (Math.min(1, Math.max(-1, cell.x)) + 1) / 2, cell.y) : pointAlong(path, 0.5);
+  return { x: at.x + (cell.offset?.x ?? 0), y: at.y + (cell.offset?.y ?? 0) };
 }
 
 const ARROWS = new Set(['classic', 'classicThin', 'block', 'blockThin', 'open', 'openThin', 'openAsync', 'async', 'box']);
@@ -776,8 +869,9 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
     if (y > maxY) maxY = y;
   };
 
-  const align = (style: Style): SlidePara['align'] => (style.align === 'left' || style.align === 'right' ? style.align : 'center');
-  const anchor = (style: Style): SlideShape['anchor'] => (style.verticalAlign === 'top' || style.verticalAlign === 'bottom' ? style.verticalAlign : 'middle');
+  // The built-in "text" style of the editor puts its label at the top left; every other label is centred.
+  const align = (style: Style, text = false): SlidePara['align'] => (style.align === 'left' || style.align === 'right' || style.align === 'center' ? style.align : text ? 'left' : 'center');
+  const anchor = (style: Style, text = false): SlideShape['anchor'] => (style.verticalAlign === 'top' || style.verticalAlign === 'bottom' || style.verticalAlign === 'middle' ? style.verticalAlign : text ? 'top' : 'middle');
   const padding = (style: Style): [number, number, number, number] => {
     const base = 2 + num(style.spacing, 2);
     return [base + num(style.spacingTop), base + num(style.spacingRight), base + num(style.spacingBottom), base + num(style.spacingLeft)];
@@ -785,11 +879,12 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
 
   /** A label centred on a point: the label of a connector. */
   const pointLabel = (cell: Cell, at: Pt) => {
-    const base = textStyle(cell.style);
+    // Labels of connectors are a little smaller than those of shapes.
+    const base = textStyle(cell.style, 11);
     if (!base.bg) base.bg = '#ffffff';
     const paras = labelParas(cell.value, cell.style.html === '1', base, align(cell.style));
     if (!paras.length) return;
-    shapes.push({ x: at.x - 1, y: at.y - 1, w: 2, h: 2, paras, anchor: 'middle', nowrap: true, pad: 0, textSize: base.size });
+    shapes.push({ x: at.x - 1, y: at.y - 1, w: 2, h: 2, paras, anchor: anchor(cell.style), nowrap: true, pad: 0, textSize: base.size });
     extend(at.x - 60, at.y - 12);
     extend(at.x + 60, at.y + 12);
   };
@@ -829,8 +924,9 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
 
     const html = style.html === '1';
     const base = textStyle(style);
-    const paras = cell.value ? labelParas(cell.value, html, base, align(style)) : [];
-    const text: Partial<SlideShape> = paras.length ? { paras, anchor: anchor(style), pad: padding(style), textSize: base.size, ...(style.whiteSpace === 'wrap' ? {} : { nowrap: true }), ...(style.horizontal === '0' ? { textRot: 270 as const } : {}) } : {};
+    const isText = cell.names.includes('text');
+    const paras = cell.value ? labelParas(cell.value, html, base, align(style, isText)) : [];
+    const text: Partial<SlideShape> = paras.length ? { paras, anchor: anchor(style, isText), pad: padding(style), textSize: base.size, ...(style.whiteSpace === 'wrap' ? {} : { nowrap: true }), ...(style.horizontal === '0' ? { textRot: 270 as const } : {}) } : {};
     extend(r.x, r.y);
     extend(r.x + r.w, r.y + r.h);
 
@@ -868,20 +964,39 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
     const { look, rough: simplified } = embedded ? { look: { layers: embedded } as Partial<SlideShape>, rough: false } : outline(kind, style, r.w, r.h);
     if (simplified && kind !== 'rectangle') rough = true;
     const shape: SlideShape = { ...r, ...look, ...common, ...filled };
-    if (simplified && kind.startsWith('mxgraph.') && !stroke) {
-      // An icon of a stencil library without an outline of its own would be an empty patch: mark its place.
-      shape.stroke = '#9aa1ab';
-      shape.strokeWidth = 1;
-      shape.dash = true;
-      if (style.fillColor === undefined) delete shape.fill;
+    if (simplified && kind.startsWith('mxgraph.')) {
+      // An icon of a stencil library usually has no colours of its own in the style: without them it would be
+      // an empty patch. A generic picture gets quiet colours, an unknown icon a dashed frame.
+      const drawn = !!(look.geom || look.path || look.shape === 'ellipse');
+      if (!stroke) {
+        shape.stroke = drawn ? '#5f6b7a' : '#9aa1ab';
+        shape.strokeWidth = 1;
+        if (!drawn) shape.dash = true;
+      } else if (drawn) {
+        // The style describes the icon of the library, not this picture: its dashes would only blur it.
+        delete shape.dash;
+        shape.strokeWidth = Math.max(1.5, shape.strokeWidth ?? 1);
+      }
+      if (style.fillColor === undefined) {
+        if (drawn) shape.fill = '#e8ecf1';
+        else delete shape.fill;
+      }
     }
     if (kind === 'line') delete shape.fill;
     const picture = kind === 'image' || kind === 'label' || style.image ? style.image : undefined;
     if (picture && kind !== 'label') {
       const id = imageOf(picture);
       if (id) shape.img = id;
-      // A picture that is not in the file (a web address, an icon of the editor) is left out; the label stays.
-      else rough = true;
+      else {
+        // A picture that is not in the file (a web address, an icon of the editor) is not loaded: viewing a file
+        // makes no requests. A dashed frame marks its place.
+        rough = true;
+        if (!shape.stroke) {
+          shape.stroke = '#9aa1ab';
+          shape.strokeWidth = 1;
+          shape.dash = true;
+        }
+      }
     }
 
     // A label outside the shape: under a picture, beside an icon.
@@ -945,11 +1060,7 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
       for (const end of [style.endArrow, style.startArrow]) if (end && end !== 'none' && !ARROWS.has(end)) rough = true;
       shapes.push(line);
     }
-    if (cell.value) {
-      const share = cell.relative || !cell.x ? (Math.min(1, Math.max(-1, cell.x)) + 1) / 2 : 0.5;
-      const at = pointAlong(points, share);
-      pointLabel(cell, { x: at.x + (cell.offset?.x ?? 0), y: at.y + (cell.offset?.y ?? 0) });
-    }
+    if (cell.value) pointLabel(cell, labelPoint(cell, points));
   };
 
   const visible = cells.filter((c) => !isHidden(c));
@@ -970,8 +1081,7 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
     if (!cell.vertex || !cell.value) continue;
     const path = cell.parent !== undefined ? edgePaths.get(cell.parent) : undefined;
     if (!path) continue;
-    const at = pointAlong(path, cell.relative ? (Math.min(1, Math.max(-1, cell.x)) + 1) / 2 : 0.5);
-    pointLabel(cell, { x: at.x + (cell.offset?.x ?? 0), y: at.y + (cell.offset?.y ?? 0) });
+    pointLabel(cell, labelPoint(cell, path));
   }
 
   const slide: Slide = { shapes, bg: drawioColor(attr(model, 'background'), '#ffffff') ?? '#ffffff' };

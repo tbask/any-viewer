@@ -342,6 +342,8 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
       const p = el('p');
       if (para.align) p.style.textAlign = para.align;
       if (para.mt) p.style.marginTop = `${para.mt * scale}pt`;
+      if (para.mb) p.style.marginBottom = `${para.mb * scale}pt`;
+      if (para.size) p.style.fontSize = `${para.size * scale}pt`;
       if (para.marker !== undefined || para.level) p.style.marginLeft = `${(para.level ?? 0) * 0.45 + (para.marker !== undefined ? 0.35 : 0)}in`;
       if (para.marker) {
         const first = para.runs.find((r) => r.k === 'text');

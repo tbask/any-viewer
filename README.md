@@ -131,6 +131,7 @@ viewer.setLocale('ru-RU'); // switches the interface and number formats at run t
 | `download` | `false` | Toolbar button that saves the file |
 | `print` | `false` | Toolbar button that prints the file |
 | `allowCopy` | `false` | Text selection and copying. Off: no selection, Ctrl/Cmd+C, X, A are blocked |
+| `wheelZoom` | — | Mouse wheel without Ctrl: by default it scrolls, and zooms in diagrams; `true` / `false` force one or the other |
 | `search` | `true` | Search inside the file: toolbar button and Ctrl/Cmd+F, matches highlighted. `false` removes it |
 | `suppressSaveUi` | `true` | Turns off the context menu and dragging content out |
 | `links` | `'new-tab'` | Links inside files: `'new-tab'` or `'none'`; `onLinkClick` hands them to the application |
