@@ -1,3 +1,4 @@
+import { assetsBase } from '../src/renderers/pdf';
 import { describe, expect, it } from 'vitest';
 import { splitIntoChunks } from '../src/renderers/text';
 import { columnName } from '../src/renderers/grid';
@@ -27,5 +28,18 @@ describe('splitting text into blocks', () => {
 describe('column names', () => {
   it('as in spreadsheets', () => {
     expect([0, 25, 26, 27, 701, 702, 16383].map(columnName)).toEqual(['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA', 'XFD']);
+  });
+});
+
+describe('PDF.js assets', () => {
+  it('a relative folder is resolved against the page: the PDF.js worker cannot do it', () => {
+    expect(assetsBase('assets/any-viewer/pdfjs', 'https://app.example.com/portal/')).toBe('https://app.example.com/portal/assets/any-viewer/pdfjs/');
+    expect(assetsBase('pdfjs/', 'https://app.example.com/portal/index.html')).toBe('https://app.example.com/portal/pdfjs/');
+    expect(assetsBase('/pdfjs', 'https://app.example.com/portal/')).toBe('https://app.example.com/pdfjs/');
+    expect(assetsBase('https://cdn.example.com/pdfjs/', 'https://app.example.com/')).toBe('https://cdn.example.com/pdfjs/');
+  });
+
+  it('without a page the address is kept', () => {
+    expect(assetsBase('pdfjs', undefined)).toBe('pdfjs/');
   });
 });

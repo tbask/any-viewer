@@ -61,8 +61,22 @@ interface PdfHit {
   boxes: HTMLElement[];
 }
 
-function withSlash(url: string): string {
-  return url.endsWith('/') ? url : `${url}/`;
+/**
+ * The folder with the PDF.js assets as an absolute URL ending with a slash.
+ *
+ * PDF.js fetches fonts and image decoders from inside its worker. The worker is created from inline code, so a
+ * relative address (`pdfjs/`, `assets/pdfjs`) has nothing to be resolved against there and every request fails:
+ * pages whose images need a decoder (JBIG2 and JPEG 2000 in scanned documents) stay blank. The address is
+ * therefore resolved here, against the page, the way the application meant it.
+ */
+export function assetsBase(url: string, base: string | undefined = typeof document !== 'undefined' ? document.baseURI : undefined): string {
+  let absolute = url;
+  try {
+    absolute = new URL(url, base).href;
+  } catch {
+    /* no page to resolve against: the address is used as given */
+  }
+  return absolute.endsWith('/') ? absolute : `${absolute}/`;
 }
 
 export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHandle> {
@@ -87,7 +101,7 @@ export async function createPdfRenderer(ctx: RenderContext): Promise<RendererHan
     canvasMaxAreaInBytes: ctx.limits.maxCanvasPixels * 4,
   };
   if (pdfOptions.assetsUrl) {
-    const base = withSlash(pdfOptions.assetsUrl);
+    const base = assetsBase(pdfOptions.assetsUrl);
     params.cMapUrl = `${base}cmaps/`;
     params.cMapPacked = true;
     params.standardFontDataUrl = `${base}standard_fonts/`;

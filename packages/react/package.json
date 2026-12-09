@@ -1,6 +1,6 @@
 {
   "name": "any-viewer-react",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "React component for any-viewer, the client-side file viewer (PDF, Word, Excel, PowerPoint, images, archives and more).",
   "keywords": [
     "react",
@@ -42,7 +42,7 @@
   ],
   "sideEffects": false,
   "peerDependencies": {
-    "any-viewer": "^0.14.0",
+    "any-viewer": "^0.14.1",
     "react": ">=16.8.0"
   },
   "publishConfig": {

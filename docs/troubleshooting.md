@@ -25,7 +25,7 @@ The file is fetched from the page, so the usual browser rules apply:
 
 ## Some PDFs show empty boxes instead of text, or blank scanned pages
 
-The PDF needs fonts or image decoders from the PDF.js assets. Serve `dist/pdfjs/` and set `pdf.assetsUrl`
+The PDF needs fonts or image decoders from the PDF.js assets. (Before version 0.14.1 a relative `pdf.assetsUrl` such as `pdfjs/` did not work: scanned PDFs showed blank pages and the console said `Failed to parse URL … jbig2.wasm`. Update, or pass an absolute URL.) Serve `dist/pdfjs/` and set `pdf.assetsUrl`
 ([how](./getting-started.md#pdfjs-assets)). Check the network tab: requests to `cmaps/`, `standard_fonts/` or
 `wasm/` must return 200.
 

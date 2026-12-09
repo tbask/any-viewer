@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/). While the version is 0.x, minor releases may contain breaking changes.
 
+## [0.14.1] - 2026-12-09
+
+### Fixed
+
+- A relative `pdf.assetsUrl` (`pdfjs/`, `assets/pdfjs`) did not work: PDF.js fetches its fonts and image decoders
+  from inside a worker, where a relative address cannot be resolved. Scanned PDFs (JBIG2, JPEG 2000) showed blank
+  pages and the console said `Failed to parse URL … jbig2.wasm`. The address is now resolved against the page.
+
 ## [0.14.0] - 2026-12-09
 
 ### Added
