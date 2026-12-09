@@ -467,6 +467,7 @@ audio.fv-media-player { width: min(560px, 100%); }
 .fv-shape > svg[role=img] { position: absolute; inset: 0; }
 .fv-shape-text { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 3.6pt 7.2pt; overflow: visible; }
 .fv-shape-text p { margin: 0; white-space: pre-wrap; overflow-wrap: break-word; }
+.fv-shape-words p { flex: none; width: min-content; min-width: 100%; overflow-wrap: normal; }
 .fv-shape-nowrap p { flex: none; white-space: pre; }
 .fv-shape-marker { display: inline-block; width: 1em; margin-left: -1em; }
 .fv-shape-note { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border: 2px dashed #c5cad1; color: #9aa1ab; font-size: 16pt; }

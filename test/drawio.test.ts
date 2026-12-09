@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { SlideShape } from '../src/core/slidemodel';
 import { detectFormat, formatFromName, isImplemented, kindOf } from '../src/detect';
 import { parseSlides } from '../src/formats/documents';
-import { drawioColor, labelParas, parseDrawio, parseStyle, routeEdge } from '../src/formats/drawio';
+import { drawioColor, labelParas, parseDrawio, parseStyle, routeEdge, stencilLayers } from '../src/formats/drawio';
 
 const bytes = readFileSync(new URL('./fixtures/ext/flow.drawio', import.meta.url));
 const xml = bytes.toString('utf8');
@@ -139,6 +140,30 @@ describe('drawio: styles, labels and routing', () => {
   it('a plain label is not read as HTML', () => {
     const paras = labelParas('a <b>\nc', false, { size: 9 }, 'center');
     expect(paras.map((p) => (p.runs[0] as { text: string }).text)).toEqual(['a <b>', 'c']);
+  });
+
+  it('an outline stored in the file is read: paths, arcs and how each is painted', () => {
+    const stencil = (xml: string) => `stencil(${deflateRawSync(Buffer.from(encodeURIComponent(xml))).toString('base64')})`;
+    const layers = stencilLayers(stencil('<shape strokewidth="inherit"><foreground><path><move x="0" y="0"/><line x="100" y="0"/><line x="100" y="50"/><close/></path><fillstroke/><path><move x="0" y="100"/><arc rx="50" ry="50" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="100" y="100"/></path><stroke/><ellipse x="25" y="25" w="50" h="50"/><fill/></foreground></shape>'))!;
+    expect(layers).toHaveLength(3);
+    expect(layers[0]).toEqual({ path: ['M', 0, 0, 'L', 1, 0, 'L', 1, 0.5, 'Z'], fill: true, stroke: true });
+    expect(layers[1]).toMatchObject({ fill: false, stroke: true });
+    // A half circle becomes two curves that end where the arc ends.
+    expect(layers[1].path.filter((item) => item === 'C')).toHaveLength(2);
+    expect(layers[1].path.slice(-2).map((n) => Math.round((n as number) * 1000) / 1000)).toEqual([1, 1]);
+    expect(layers[2]).toMatchObject({ fill: true, stroke: false });
+    expect(stencilLayers('stencil(not base64!)')).toBeUndefined();
+    const cell = (shape: string) => `<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="Server" style="shape=${shape};fillColor=#10739e;strokeColor=#ffffff;" vertex="1" parent="1"><mxGeometry width="50" height="90" as="geometry"/></mxCell></root></mxGraphModel>`;
+    const model = parseDrawio(cell(stencil('<shape><foreground><path><move x="0" y="0"/><line x="100" y="100"/></path><stroke/></foreground></shape>')));
+    expect(model.slides[0].shapes[0].layers).toHaveLength(1);
+    expect(model.simplified).toBeUndefined();
+  });
+
+  it('a label keeps its empty lines, and spacing around it may be negative', () => {
+    const paras = labelParas('<p><br></p><p>below</p>', true, { size: 9 }, 'center');
+    expect(paras).toHaveLength(2);
+    const model = parseDrawio('<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="2" value="A" style="whiteSpace=wrap;spacingBottom=-90;spacingTop=-3;" vertex="1" parent="1"><mxGeometry width="80" height="40" as="geometry"/></mxCell></root></mxGraphModel>');
+    expect(model.slides[0].shapes[0].pad).toEqual([1, 4, -86, 4]);
   });
 
   it('a connector with right angles makes two elbows between shapes that do not face each other', () => {

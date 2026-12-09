@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 - draw.io (diagrams.net) diagrams: `.drawio`, `.dio`, and the same XML saved as `.xml`. Every page is shown as a
   canvas with its shapes, labels, embedded pictures and connectors; pages are listed in the toolbar by name;
   zoom, search and printing work as for presentations. New format `'drawio'` and kind `'diagram'`.
+- Shapes whose outline is stored in the file (`shape=stencil(…)`, as in diagrams imported from Visio) are drawn
+  from that outline.
 - Connectors are routed by simple rules, so their paths may differ from draw.io. Shapes of the draw.io stencil
   libraries are not bundled (see `NOTICE.md`) and are drawn as a frame with the label; the viewer says so in
   a notice. New label: `diagramSimplified`.

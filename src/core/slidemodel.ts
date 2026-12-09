@@ -74,8 +74,16 @@ export interface SlideShape {
   curve?: boolean;
   /** The text is not wrapped: a line wider than the frame runs over its edges. */
   nowrap?: boolean;
-  /** Distance from the frame to the text in pixels, instead of the default of slides. */
-  pad?: number;
+  /**
+   * Distance from the frame to the text in pixels, instead of the default of slides: one number, or top, right,
+   * bottom, left. A negative distance lets the text box reach outside the frame.
+   */
+  pad?: number | [number, number, number, number];
+  /**
+   * An outline made of several parts drawn one over another (a shape stored in the file itself). Each part is
+   * a path like `path`, filled with the fill of the shape, outlined with its stroke, or both.
+   */
+  layers?: { path: (string | number)[]; fill?: boolean; stroke?: boolean }[];
   /** Base font size of the text in points: the height of its lines follows it, not the default of slides. */
   textSize?: number;
 }

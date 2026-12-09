@@ -10,6 +10,8 @@
  * What is simplified:
  * - connectors are routed by simple rules (straight, one or two elbows, through the waypoints of the file),
  *   not by the router of draw.io, so their path may differ from the original;
+ * - a shape whose outline is stored in the file (`shape=stencil(…)`, as in diagrams imported from Visio) is
+ *   drawn from that outline;
  * - shapes of the draw.io stencil libraries (`mxgraph.aws4.*`, `mxgraph.cisco.*` and so on) are not part of
  *   this package: such a shape is drawn as a rectangle with its label;
  * - line ends other than arrows (circles, diamonds, crow's feet) are not drawn.
@@ -277,9 +279,8 @@ export function labelParas(value: string, html: boolean, base: RunStyle, align: 
     if (!para.runs.length) para.runs.push({ k: 'text', text: ' ', s: base });
   }
   const blank = (p: SlidePara) => p.runs.length === 1 && p.runs[0].k === 'text' && p.runs[0].text === ' ';
-  while (paras.length && blank(paras[paras.length - 1])) paras.pop();
-  while (paras.length && blank(paras[0])) paras.shift();
-  return paras;
+  // Empty lines around the text are kept: they are how a label is pushed below or above an icon.
+  return paras.every(blank) ? [] : paras;
 }
 
 function textStyle(style: Style): RunStyle {
@@ -450,6 +451,117 @@ function outline(kind: string, style: Style, w: number, h: number): Outline {
   if (style.perimeter === 'rhombusPerimeter') return { look: { geom: 'diamond' }, rough: true };
   if (style.perimeter === 'hexagonPerimeter2' || style.perimeter === 'hexagonPerimeter') return { look: { geom: 'hexagon' }, rough: true };
   return { look: { shape: style.rounded === '1' ? 'round' : 'rect' }, rough: true };
+}
+
+/** An elliptical arc of a path as cubic curves (the conversion SVG implementations use). */
+function arcCurves(x0: number, y0: number, rx: number, ry: number, rotation: number, large: boolean, sweep: boolean, x: number, y: number): number[][] {
+  if (rx === 0 || ry === 0 || (x0 === x && y0 === y)) return [];
+  const phi = (rotation * Math.PI) / 180;
+  const cos = Math.cos(phi);
+  const sin = Math.sin(phi);
+  const dx = (x0 - x) / 2;
+  const dy = (y0 - y) / 2;
+  const x1 = cos * dx + sin * dy;
+  const y1 = -sin * dx + cos * dy;
+  rx = Math.abs(rx);
+  ry = Math.abs(ry);
+  const scale = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+  if (scale > 1) {
+    rx *= Math.sqrt(scale);
+    ry *= Math.sqrt(scale);
+  }
+  const sign = large === sweep ? -1 : 1;
+  const k = sign * Math.sqrt(Math.max(0, (rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1) / (rx * rx * y1 * y1 + ry * ry * x1 * x1)));
+  const cx1 = (k * rx * y1) / ry;
+  const cy1 = (-k * ry * x1) / rx;
+  const cx = cos * cx1 - sin * cy1 + (x0 + x) / 2;
+  const cy = sin * cx1 + cos * cy1 + (y0 + y) / 2;
+  const angle = (ux: number, uy: number, vx: number, vy: number) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
+  const start = angle(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
+  let sweepAngle = angle((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
+  if (!sweep && sweepAngle > 0) sweepAngle -= 2 * Math.PI;
+  else if (sweep && sweepAngle < 0) sweepAngle += 2 * Math.PI;
+  const pieces = Math.max(1, Math.ceil(Math.abs(sweepAngle) / (Math.PI / 2) - 1e-9));
+  const step = sweepAngle / pieces;
+  const t = (4 / 3) * Math.tan(step / 4);
+  const point = (a: number, ox: number, oy: number): [number, number] => {
+    const px = rx * (Math.cos(a) + ox);
+    const py = ry * (Math.sin(a) + oy);
+    return [cx + cos * px - sin * py, cy + sin * px + cos * py];
+  };
+  const out: number[][] = [];
+  for (let i = 0; i < pieces; i++) {
+    const a0 = start + i * step;
+    const a1 = a0 + step;
+    out.push([...point(a0, -t * Math.sin(a0), t * Math.cos(a0)), ...point(a1, t * Math.sin(a1), -t * Math.cos(a1)), ...point(a1, 0, 0)]);
+  }
+  return out;
+}
+
+const MAX_STENCIL_XML = 4 * 1024 * 1024;
+
+/**
+ * A shape whose outline is stored in the file itself: `shape=stencil(…)`, the outline as deflated XML. This is how
+ * diagrams imported from Visio keep their shapes. The paths of the outline and how each is painted are read;
+ * colours come from the style of the cell.
+ */
+export function stencilLayers(shape: string): SlideShape['layers'] | undefined {
+  try {
+    const xml = decodeURIComponent(new TextDecoder().decode(inflateRaw(base64Bytes(shape.slice('stencil('.length, shape.endsWith(')') ? -1 : undefined)), undefined, MAX_STENCIL_XML)));
+    const root = parseXml(xml);
+    const w = num(attr(root, 'w'), 100) || 100;
+    const h = num(attr(root, 'h'), 100) || 100;
+    const layers: NonNullable<SlideShape['layers']> = [];
+    let pending: Path | undefined;
+    const at = (node: XmlNode, x: string, y: string): [number, number] => [num(attr(node, x)) / w, num(attr(node, y)) / h];
+    const pathOf = (node: XmlNode): Path => {
+      const path: Path = [];
+      let last: [number, number] = [0, 0];
+      for (const op of childrenOf(node)) {
+        if (op.name === 'move' || op.name === 'line') {
+          last = at(op, 'x', 'y');
+          path.push(op.name === 'move' ? 'M' : 'L', ...last);
+        } else if (op.name === 'curve') {
+          last = at(op, 'x3', 'y3');
+          path.push('C', ...at(op, 'x1', 'y1'), ...at(op, 'x2', 'y2'), ...last);
+        } else if (op.name === 'quad') {
+          // A quadratic curve as a cubic one.
+          const c = at(op, 'x1', 'y1');
+          const end = at(op, 'x2', 'y2');
+          path.push('C', last[0] + ((c[0] - last[0]) * 2) / 3, last[1] + ((c[1] - last[1]) * 2) / 3, end[0] + ((c[0] - end[0]) * 2) / 3, end[1] + ((c[1] - end[1]) * 2) / 3, ...end);
+          last = end;
+        } else if (op.name === 'arc') {
+          const end = at(op, 'x', 'y');
+          // Radii are converted with the frame: the arc is computed in the units of the outline.
+          const curves = arcCurves(last[0] * w, last[1] * h, num(attr(op, 'rx')), num(attr(op, 'ry')), num(attr(op, 'x-axis-rotation')), attr(op, 'large-arc-flag') === '1', attr(op, 'sweep-flag') === '1', end[0] * w, end[1] * h);
+          if (!curves.length) path.push('L', ...end);
+          for (const c of curves) path.push('C', c[0] / w, c[1] / h, c[2] / w, c[3] / h, c[4] / w, c[5] / h);
+          last = end;
+        } else if (op.name === 'close') path.push('Z');
+      }
+      return path;
+    };
+    const rectPath = (node: XmlNode): Path => {
+      const [x, y] = at(node, 'x', 'y');
+      const [rw, rh] = at(node, 'w', 'h');
+      return node.name === 'ellipse' ? ellipsePath(x + rw / 2, y + rh / 2, rw / 2, rh / 2) : ['M', x, y, 'L', x + rw, y, 'L', x + rw, y + rh, 'L', x, y + rh, 'Z'];
+    };
+    for (const section of [child(root, 'background'), child(root, 'foreground')]) {
+      for (const op of childrenOf(section)) {
+        if (op.name === 'path') pending = pathOf(op);
+        else if (op.name === 'rect' || op.name === 'roundrect' || op.name === 'ellipse') pending = rectPath(op);
+        else if ((op.name === 'fill' || op.name === 'stroke' || op.name === 'fillstroke') && pending?.length) {
+          layers.push({ path: pending, fill: op.name !== 'stroke', stroke: op.name !== 'fill' });
+          if (layers.length >= 200) return layers;
+        }
+      }
+      // A background without a paint instruction is painted with the foreground's first one: fill and outline.
+      if (section && section.name === 'background' && pending?.length && !layers.length) layers.push({ path: pending, fill: true, stroke: true });
+    }
+    return layers.length ? layers : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const SHAPE_NAMES = new Set(['ellipse', 'rhombus', 'triangle', 'hexagon', 'cloud', 'cylinder', 'actor', 'swimlane', 'text', 'image', 'label', 'line', 'group', 'edgeLabel', 'doubleEllipse']);
@@ -666,7 +778,10 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
 
   const align = (style: Style): SlidePara['align'] => (style.align === 'left' || style.align === 'right' ? style.align : 'center');
   const anchor = (style: Style): SlideShape['anchor'] => (style.verticalAlign === 'top' || style.verticalAlign === 'bottom' ? style.verticalAlign : 'middle');
-  const padding = (style: Style) => Math.max(0, 2 + num(style.spacing, 2));
+  const padding = (style: Style): [number, number, number, number] => {
+    const base = 2 + num(style.spacing, 2);
+    return [base + num(style.spacingTop), base + num(style.spacingRight), base + num(style.spacingBottom), base + num(style.spacingLeft)];
+  };
 
   /** A label centred on a point: the label of a connector. */
   const pointLabel = (cell: Cell, at: Pt) => {
@@ -749,18 +864,24 @@ function buildPage(model: XmlNode, images: Record<string, DocImage>, imageIds: M
       return;
     }
 
-    const { look, rough: simplified } = outline(kind, style, r.w, r.h);
+    const embedded = kind.startsWith('stencil(') ? stencilLayers(kind) : undefined;
+    const { look, rough: simplified } = embedded ? { look: { layers: embedded } as Partial<SlideShape>, rough: false } : outline(kind, style, r.w, r.h);
     if (simplified && kind !== 'rectangle') rough = true;
     const shape: SlideShape = { ...r, ...look, ...common, ...filled };
+    if (simplified && kind.startsWith('mxgraph.') && !stroke) {
+      // An icon of a stencil library without an outline of its own would be an empty patch: mark its place.
+      shape.stroke = '#9aa1ab';
+      shape.strokeWidth = 1;
+      shape.dash = true;
+      if (style.fillColor === undefined) delete shape.fill;
+    }
     if (kind === 'line') delete shape.fill;
     const picture = kind === 'image' || kind === 'label' || style.image ? style.image : undefined;
     if (picture && kind !== 'label') {
       const id = imageOf(picture);
       if (id) shape.img = id;
-      else {
-        shape.placeholder = 'object';
-        rough = true;
-      }
+      // A picture that is not in the file (a web address, an icon of the editor) is left out; the label stays.
+      else rough = true;
     }
 
     // A label outside the shape: under a picture, beside an icon.

@@ -380,7 +380,20 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
     return shape.fill;
   };
 
-  const svgShape = (shape: SlideShape, d: string): SVGSVGElement => {
+  /** An outline given in fractions of the frame as path data in pixels: even numbers run along the width. */
+  const fractionPath = (items: (string | number)[], w: number, h: number): string => {
+    let d = '';
+    let k = 0;
+    for (const item of items) {
+      if (typeof item === 'string') {
+        d += `${item} `;
+        k = 0;
+      } else d += `${(item * (k++ % 2 ? h : w)).toFixed(1)} `;
+    }
+    return d;
+  };
+
+  const svgShape = (shape: SlideShape, d: string, parts?: { d: string; fill?: boolean; stroke?: boolean }[]): SVGSVGElement => {
     const w = Math.max(shape.w, 1);
     const h = Math.max(shape.h, 1);
     const svg = document.createElementNS(NS, 'svg');
@@ -407,18 +420,20 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
       svg.appendChild(defs);
       fill = `url(#${id})`;
     }
-    const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('fill', fill);
-    if (shape.alpha !== undefined) path.setAttribute('fill-opacity', String(shape.alpha));
-    if (shape.stroke) {
-      path.setAttribute('stroke', shape.stroke);
-      path.setAttribute('stroke-width', String(shape.strokeWidth ?? 1.5));
-      path.setAttribute('stroke-linejoin', 'round');
-      if (shape.dash) path.setAttribute('stroke-dasharray', '6 4');
+    for (const part of parts ?? [{ d, fill: true, stroke: true }]) {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', part.d);
+      path.setAttribute('fill-rule', 'evenodd');
+      path.setAttribute('fill', part.fill ? fill : 'none');
+      if (shape.alpha !== undefined) path.setAttribute('fill-opacity', String(shape.alpha));
+      if (shape.stroke && part.stroke) {
+        path.setAttribute('stroke', shape.stroke);
+        path.setAttribute('stroke-width', String(shape.strokeWidth ?? 1.5));
+        path.setAttribute('stroke-linejoin', 'round');
+        if (shape.dash) path.setAttribute('stroke-dasharray', '6 4');
+      }
+      svg.appendChild(path);
     }
-    svg.appendChild(path);
     return svg;
   };
 
@@ -524,20 +539,13 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
       return box;
     }
     let path = shape.geom ? presetPath(shape.geom, Math.max(shape.w, 1), Math.max(shape.h, 1)) : null;
-    if (shape.path) {
-      // Outline coordinates are fractions of the frame: even numbers along the width, odd along the height.
-      let d = '';
-      let k = 0;
-      for (const item of shape.path) {
-        if (typeof item === 'string') {
-          d += `${item} `;
-          k = 0;
-        } else d += `${(item * (k++ % 2 ? Math.max(shape.h, 1) : Math.max(shape.w, 1))).toFixed(1)} `;
-      }
-      path = d;
-    }
+    const fw = Math.max(shape.w, 1);
+    const fh = Math.max(shape.h, 1);
+    if (shape.path) path = fractionPath(shape.path, fw, fh);
+    const parts = shape.layers?.map((layer) => ({ d: fractionPath(layer.path, fw, fh), fill: layer.fill, stroke: layer.stroke }));
+    if (parts?.length) path = parts[0].d;
     if (path) {
-      const svg = svgShape(shape, path);
+      const svg = svgShape(shape, path, parts?.length ? parts : undefined);
       if (shape.flipH || shape.flipV) svg.style.transform = `scale(${shape.flipH ? -1 : 1}, ${shape.flipV ? -1 : 1})`;
       if (shape.shadow) svg.style.filter = 'drop-shadow(3px 3px 3px rgba(0, 0, 0, 0.35))';
       box.style.overflow = 'visible';
@@ -615,8 +623,22 @@ export function createShapeRenderer(options: { imageUrl: (id: string | undefined
         text.style.top = `${(shape.h - shape.w) / 2}px`;
         text.style.transform = `rotate(${shape.textRot}deg)`;
       }
-      if (shape.pad !== undefined) text.style.padding = `${shape.pad}px`;
+      if (typeof shape.pad === 'number') text.style.padding = `${shape.pad}px`;
+      else if (shape.pad) {
+        // A negative distance moves that edge of the text box outwards instead of padding it.
+        const sides = ['top', 'right', 'bottom', 'left'] as const;
+        text.style.padding = shape.pad.map((p) => `${Math.max(0, p)}px`).join(' ');
+        shape.pad.forEach((p, i) => {
+          if (p < 0) text.style[sides[i]] = `${p}px`;
+        });
+      }
       if (shape.textSize) text.style.fontSize = `${shape.textSize}pt`;
+      if (shape.pad !== undefined && !shape.nowrap) {
+        // The text of a diagram: a word longer than the frame is not broken, it runs over both edges.
+        text.classList.add('fv-shape-words');
+        const align = shape.paras[0]?.align;
+        text.style.alignItems = align === 'left' ? 'flex-start' : align === 'right' ? 'flex-end' : 'center';
+      }
       if (shape.nowrap) {
         // Lines keep their width and run over the frame on the side opposite to the alignment.
         text.classList.add('fv-shape-nowrap');
